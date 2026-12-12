@@ -1666,6 +1666,21 @@ button.board-button:disabled {
     font-size: 14px;
 }
 
+.kirinuki-match {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+
+.kirinuki-match-away {
+    text-align: right;
+}
+
+.kirinuki-match-vs {
+    font-size: 14px;
+    color: var(--muted);
+}
+
 .kirinuki-round {
     margin: 12px 0;
     border: 1px solid var(--border);

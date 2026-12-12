@@ -229,6 +229,22 @@ export function goalTable(games) {
     return { text: lines.join("\n"), counts };
 }
 
+export const TEAM_GROUPS = ["リーグH", "大学", "その他"];
+
+export function teamGroupsOf(entries) {
+    const shortNamed = new Set();
+    for (const e of entries) {
+        if (e.homeTeamShortName) shortNamed.add(e.homeTeamName);
+        if (e.awayTeamShortName) shortNamed.add(e.awayTeamName);
+    }
+    const groups = new Map(TEAM_GROUPS.map((title) => [title, []]));
+    for (const name of teamsOf(entries)) {
+        const title = shortNamed.has(name) ? "リーグH" : name.endsWith("大学") ? "大学" : "その他";
+        groups.get(title).push(name);
+    }
+    return [...groups].filter(([, teams]) => teams.length).map(([title, teams]) => ({ title, teams }));
+}
+
 export function teamsOf(entries) {
     const seen = new Set();
     const out = [];
