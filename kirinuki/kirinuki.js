@@ -164,10 +164,10 @@ function failed() {
 function showStart() {
     begin();
     const list = el("div", "kirinuki-options");
-    list.append(option("チームから選ぶ", "チーム → 選手。その選手の大会の得点をまとめて出します", () => go(showTeams), "kirinuki-choice"));
-    list.append(option("試合から選ぶ", "試合 → 選手。1 試合の中の得点を出します", () => go(showMatches), "kirinuki-choice"));
+    list.append(option("好きなチームから選ぶ", null, () => go(showTeams), "kirinuki-choice"));
+    list.append(option("試合から選ぶ", null, () => go(showMatches), "kirinuki-choice"));
     if (POST_BASE && SITEKEY) {
-        list.append(option("AI アシスタントに相談する", "作りたい切り抜きを書くと、AI アシスタントが場面を選びます", () => go(consultView()), "kirinuki-choice"));
+        list.append(option("AI アシスタントに相談する", null, () => go(consultView()), "kirinuki-choice"));
     }
     show(heading("何から選びますか"), list);
 }
@@ -218,13 +218,9 @@ function showMatches() {
     show(heading("試合を選ぶ"), nav(), list);
 }
 
-function matchTitle(entry) {
-    return `${entry.label}（${shortDate(entry.date)}）`;
-}
-
 async function showMatchPlayers(entry) {
     const live = begin();
-    show(heading(matchTitle(entry)), nav(), el("p", "kirinuki-note", "読み込んでいます…"));
+    show(heading(entry.label), nav(), el("p", "kirinuki-note", "読み込んでいます…"));
     let game;
     try {
         game = await loadGame(entry);
@@ -233,7 +229,7 @@ async function showMatchPlayers(entry) {
         return;
     }
     if (!live()) return;
-    const nodes = [heading(matchTitle(entry)), nav()];
+    const nodes = [heading(entry.label), nav()];
     const scorers = game.usable ? scorersOfMatch(game.match) : [];
     if (!game.usable) {
         nodes.push(el("p", null, "この試合は、大会の切り抜きガイドラインで切り抜きの対象外です。"));
@@ -252,7 +248,7 @@ async function showMatchPlayers(entry) {
 function gameBlock({ game, goals }, { detail = false } = {}) {
     const segs = segments(goals);
     const block = el("section", "kirinuki-game");
-    block.append(el("h3", null, matchTitle(game.entry)));
+    block.append(el("h3", null, game.entry.label));
     const source = el("p", "kirinuki-source", "配信: ");
     source.append(external(watchUrl(game.videoId), watchUrl(game.videoId)));
     block.append(source);
