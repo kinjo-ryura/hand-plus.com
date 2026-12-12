@@ -1608,13 +1608,6 @@ button.board-button:disabled {
     color: var(--muted);
 }
 
-.kirinuki-examples {
-    margin: 0 0 12px;
-    padding-left: 1.2em;
-    font-size: 14px;
-    color: var(--muted);
-}
-
 .kirinuki-chat {
     display: flex;
     flex-direction: column;
@@ -1662,8 +1655,65 @@ button.board-button:disabled {
     margin: 0;
 }
 
+.kirinuki-form > .kirinuki-copy,
+.kirinuki-form > .kirinuki-turnstile {
+    align-self: flex-end;
+}
+
 .kirinuki-picked {
     margin: 0 0 8px;
     padding-left: 1.2em;
     font-size: 14px;
+}
+
+.kirinuki-round {
+    margin: 12px 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.kirinuki-round > summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.kirinuki-round > summary::-webkit-details-marker {
+    display: none;
+}
+
+.kirinuki-round > summary:hover,
+.kirinuki-round[open] > summary {
+    background: var(--accent-soft);
+}
+
+.kirinuki-round-count {
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.kirinuki-round > summary::after {
+    content: "+";
+    width: 1.4em;
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--accent);
+}
+
+.kirinuki-round[open] > summary::after {
+    content: "−";
+}
+
+.kirinuki-round > .kirinuki-options {
+    margin: 0;
+    padding: 12px;
 }

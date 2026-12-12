@@ -15,7 +15,6 @@ import {
     scorersOf,
     scorersOfMatch,
     segments,
-    shortDate,
     sideOf,
     teamsOf,
     totalSeconds,
@@ -40,6 +39,8 @@ async function fetchJson(path) {
     if (!res.ok) throw new Error(`${res.status} ${path}`);
     return res.json();
 }
+
+let openStages = null;
 
 async function loadEntries() {
     const index = await fetchJson("competitions/index.json");
@@ -204,18 +205,34 @@ async function showPlayers(team) {
         for (const p of players) {
             list.append(option(playerLabel(p), `${p.total} 得点`, () => go(() => showTeamResult(team, p))));
         }
-        nodes.push(el("p", "kirinuki-note", "得点の多い順です。選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
+        nodes.push(el("p", "kirinuki-note", "選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
     }
     show(...nodes);
 }
 
 function showMatches() {
     begin();
-    const list = el("div", "kirinuki-options");
+    const stages = new Map();
     for (const entry of entries) {
-        list.append(option(`${entry.homeTeamName} vs ${entry.awayTeamName}`, `${entry.stage}・${shortDate(entry.date)}`, () => go(() => showMatchPlayers(entry))));
+        if (!stages.has(entry.stage)) stages.set(entry.stage, []);
+        stages.get(entry.stage).push(entry);
     }
-    show(heading("試合を選ぶ"), nav(), list);
+    if (!openStages) openStages = new Set([...stages.keys()].slice(-1));
+    const groups = [];
+    for (const [stage, games] of stages) {
+        const group = el("details", "kirinuki-round");
+        group.open = openStages.has(stage);
+        group.addEventListener("toggle", () => (group.open ? openStages.add(stage) : openStages.delete(stage)));
+        const summary = el("summary");
+        summary.append(el("span", null, stage), el("span", "kirinuki-round-count", `${games.length} 試合`));
+        const list = el("div", "kirinuki-options");
+        for (const entry of games) {
+            list.append(option(`${entry.homeTeamName} vs ${entry.awayTeamName}`, null, () => go(() => showMatchPlayers(entry))));
+        }
+        group.append(summary, list);
+        groups.push(group);
+    }
+    show(heading("試合を選ぶ"), nav(), ...groups);
 }
 
 async function showMatchPlayers(entry) {
@@ -240,7 +257,7 @@ async function showMatchPlayers(entry) {
         for (const s of scorers) {
             list.append(option(playerLabel(s), `${s.goals.length} 得点・${s.team}`, () => go(() => showMatchResult(game, s))));
         }
-        nodes.push(el("p", "kirinuki-note", "両チームの得点の多い順です。選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
+        nodes.push(el("p", "kirinuki-note", "選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
     }
     show(...nodes);
 }
@@ -349,11 +366,6 @@ function consultView() {
         const live = begin();
         const nodes = [heading("AI アシスタントに相談する"), nav()];
         nodes.push(el("p", "kirinuki-note", "作りたい切り抜きを書いてください。AI アシスタントが大会の得点の一覧から場面を選び、このページが時間を出します。"));
-        if (!state.messages.length) {
-            const examples = el("ul", "kirinuki-examples");
-            for (const text of ["決勝の後半の得点を全部", "準決勝で同点に追いついた得点", "最後の 5 分の得点"]) examples.append(el("li", null, text));
-            nodes.push(el("p", "kirinuki-note", "たとえば:"), examples);
-        }
         const chat = el("div", "kirinuki-chat");
         for (const m of state.messages) {
             chat.append(el("p", m.role === "user" ? "kirinuki-say-user" : "kirinuki-say-claude", m.role === "user" ? m.text : m.reply));
@@ -378,6 +390,7 @@ function consultForm(state, render, live) {
     box.rows = 3;
     box.required = true;
     box.setAttribute("aria-label", "作りたい切り抜き");
+    if (!state.messages.length) box.placeholder = "例: 決勝の後半の得点を全部\n例: 準決勝で同点に追いついた得点\n例: 最後の 5 分の得点";
     box.value = state.draft;
     const check = el("div", "kirinuki-turnstile");
     const button = el("button", "kirinuki-copy", state.messages.length ? "続けて相談する" : "相談する");
@@ -386,11 +399,11 @@ function consultForm(state, render, live) {
     status.setAttribute("aria-live", "polite");
     const privacy = el("p", "kirinuki-note", "書いた内容は、場面を選ぶために AI アシスタントに送ります。名前や連絡先は書かないでください。");
     const form = el("form", "kirinuki-form");
-    form.append(box, privacy, check, button, status);
+    form.append(box, button, check, privacy, status);
 
     let widget = null;
     loadTurnstile().then((turnstile) => {
-        if (live()) widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja" });
+        if (live()) widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
     }).catch(() => {
         status.textContent = CONSULT_ERRORS.unavailable;
         button.disabled = true;
