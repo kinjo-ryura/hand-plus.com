@@ -1,0 +1,452 @@
+import {
+    COMPETITION_ID,
+    CONSULT,
+    EXCLUDED_VIDEOS,
+    RULES,
+    clockText,
+    copyText,
+    formatDuration,
+    gameLabel,
+    goalsByNumber,
+    jumpUrl,
+    mergeScorers,
+    playerLabel,
+    rangeText,
+    scorersOf,
+    scorersOfMatch,
+    segments,
+    shortDate,
+    sideOf,
+    teamsOf,
+    totalSeconds,
+    videoIdOf,
+    watchUrl,
+} from "./clips.js";
+
+const RAW_BASE = "https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main";
+const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+
+const root = document.getElementById("kirinuki");
+const POST_BASE = root?.dataset.consultPost ?? "";
+const SITEKEY = root?.dataset.consultSitekey ?? "";
+const matches = new Map();
+const views = [];
+let entries = [];
+let renderId = 0;
+let turnstileLoading = null;
+
+async function fetchJson(path) {
+    const res = await fetch(`${RAW_BASE}/${path}`);
+    if (!res.ok) throw new Error(`${res.status} ${path}`);
+    return res.json();
+}
+
+async function loadEntries() {
+    const index = await fetchJson("competitions/index.json");
+    const comp = (index.competitions ?? []).find((c) => c.id === COMPETITION_ID);
+    const out = [];
+    for (const div of comp?.divisions ?? []) {
+        const list = await fetchJson(`competitions/${div.id}.json`);
+        for (const m of list.matches ?? []) {
+            if (m.hasVideo) out.push({ ...m, label: gameLabel(m, div.title), stage: `${div.title ?? ""}${m.round ?? ""}` });
+        }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));
+}
+
+function loadMatch(slug) {
+    if (!matches.has(slug)) {
+        const loading = fetchJson(`matches/${slug}.json`);
+        loading.catch(() => matches.delete(slug));
+        matches.set(slug, loading);
+    }
+    return matches.get(slug);
+}
+
+async function loadGame(entry) {
+    const match = await loadMatch(entry.slug);
+    const videoId = videoIdOf(match);
+    return { entry, match, videoId, usable: Boolean(videoId) && !EXCLUDED_VIDEOS.has(videoId) };
+}
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+}
+
+function heading(text) {
+    const h = el("h2", null, text);
+    h.tabIndex = -1;
+    return h;
+}
+
+function begin() {
+    const id = ++renderId;
+    return () => id === renderId;
+}
+
+function show(...nodes) {
+    root.replaceChildren(...nodes);
+    root.querySelector("h2")?.focus();
+}
+
+function depth() {
+    return typeof history.state?.kirinuki === "number" ? history.state.kirinuki : 0;
+}
+
+function go(render) {
+    const next = views.length ? depth() + 1 : 0;
+    views.length = next;
+    views.push(render);
+    if (next === 0) history.replaceState({ kirinuki: 0 }, "");
+    else history.pushState({ kirinuki: next }, "");
+    render();
+}
+
+window.addEventListener("popstate", (event) => {
+    const i = event.state?.kirinuki;
+    if (typeof i === "number" && views[i]) views[i]();
+});
+
+function linkButton(text, onClick) {
+    const b = el("button", "kirinuki-link", text);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+}
+
+function nav() {
+    const box = el("div", "kirinuki-back");
+    const d = depth();
+    if (d >= 1) box.append(linkButton("← 戻る", () => history.back()));
+    if (d >= 2) box.append(linkButton("最初から", () => history.go(-d)));
+    return box;
+}
+
+function option(main, sub, onClick, className = "kirinuki-option") {
+    const b = el("button", className);
+    b.type = "button";
+    b.append(el("span", "kirinuki-option-main", main));
+    if (sub) b.append(el("span", "kirinuki-option-sub", sub));
+    b.addEventListener("click", onClick);
+    return b;
+}
+
+function copyButton(label, text) {
+    const b = el("button", "kirinuki-copy", label);
+    b.type = "button";
+    b.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            b.textContent = "コピーしました";
+        } catch {
+            b.textContent = "コピーできませんでした";
+        }
+        setTimeout(() => { b.textContent = label; }, 2000);
+    });
+    return b;
+}
+
+function external(href, text) {
+    const a = el("a", null, text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+}
+
+function failed() {
+    show(heading("読み込めませんでした"), nav(), el("p", null, "時間をおいて、ページを開き直してください。"));
+}
+
+function showStart() {
+    begin();
+    const list = el("div", "kirinuki-options");
+    list.append(option("チームから選ぶ", "チーム → 選手。その選手の大会の得点をまとめて出します", () => go(showTeams), "kirinuki-choice"));
+    list.append(option("試合から選ぶ", "試合 → 選手。1 試合の中の得点を出します", () => go(showMatches), "kirinuki-choice"));
+    if (POST_BASE && SITEKEY) {
+        list.append(option("AI アシスタントに相談する", "作りたい切り抜きを書くと、AI アシスタントが場面を選びます", () => go(consultView()), "kirinuki-choice"));
+    }
+    show(heading("何から選びますか"), list);
+}
+
+function showTeams() {
+    begin();
+    const list = el("div", "kirinuki-options kirinuki-grid");
+    for (const team of teamsOf(entries)) {
+        list.append(option(team, null, () => go(() => showPlayers(team))));
+    }
+    show(heading("チームを選ぶ"), nav(), list);
+}
+
+async function showPlayers(team) {
+    const live = begin();
+    show(heading(team), nav(), el("p", "kirinuki-note", "読み込んでいます…"));
+    let games;
+    try {
+        const own = entries.filter((e) => e.homeTeamName === team || e.awayTeamName === team);
+        games = (await Promise.all(own.map(loadGame)))
+            .filter((g) => g.usable)
+            .map((g) => ({ ...g, scorers: scorersOf(g.match, sideOf(g.match, team)) }));
+    } catch {
+        if (live()) failed();
+        return;
+    }
+    if (!live()) return;
+    const players = mergeScorers(games);
+    const nodes = [heading(team), nav()];
+    if (!players.length) {
+        nodes.push(el("p", null, "切り抜ける試合の得点がありません。"));
+    } else {
+        const list = el("div", "kirinuki-options");
+        for (const p of players) {
+            list.append(option(playerLabel(p), `${p.total} 得点`, () => go(() => showTeamResult(team, p))));
+        }
+        nodes.push(el("p", "kirinuki-note", "得点の多い順です。選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
+    }
+    show(...nodes);
+}
+
+function showMatches() {
+    begin();
+    const list = el("div", "kirinuki-options");
+    for (const entry of entries) {
+        list.append(option(`${entry.homeTeamName} vs ${entry.awayTeamName}`, `${entry.stage}・${shortDate(entry.date)}`, () => go(() => showMatchPlayers(entry))));
+    }
+    show(heading("試合を選ぶ"), nav(), list);
+}
+
+function matchTitle(entry) {
+    return `${entry.label}（${shortDate(entry.date)}）`;
+}
+
+async function showMatchPlayers(entry) {
+    const live = begin();
+    show(heading(matchTitle(entry)), nav(), el("p", "kirinuki-note", "読み込んでいます…"));
+    let game;
+    try {
+        game = await loadGame(entry);
+    } catch {
+        if (live()) failed();
+        return;
+    }
+    if (!live()) return;
+    const nodes = [heading(matchTitle(entry)), nav()];
+    const scorers = game.usable ? scorersOfMatch(game.match) : [];
+    if (!game.usable) {
+        nodes.push(el("p", null, "この試合は、大会の切り抜きガイドラインで切り抜きの対象外です。"));
+    } else if (!scorers.length) {
+        nodes.push(el("p", null, "この試合の得点がありません。"));
+    } else {
+        const list = el("div", "kirinuki-options");
+        for (const s of scorers) {
+            list.append(option(playerLabel(s), `${s.goals.length} 得点・${s.team}`, () => go(() => showMatchResult(game, s))));
+        }
+        nodes.push(el("p", "kirinuki-note", "両チームの得点の多い順です。選手を選ぶと、その選手の得点の場面の時間を出します。"), list);
+    }
+    show(...nodes);
+}
+
+function gameBlock({ game, goals }, { detail = false } = {}) {
+    const segs = segments(goals);
+    const block = el("section", "kirinuki-game");
+    block.append(el("h3", null, matchTitle(game.entry)));
+    const source = el("p", "kirinuki-source", "配信: ");
+    source.append(external(watchUrl(game.videoId), watchUrl(game.videoId)));
+    block.append(source);
+    if (detail) {
+        const picked = el("ul", "kirinuki-picked");
+        for (const g of goals) {
+            const who = g.player ? playerLabel(g.player) : "選手不明";
+            picked.append(el("li", null, `${clockText(g.clock)}　${who}（${g.team}）　${g.home}-${g.away}`));
+        }
+        block.append(picked);
+    }
+    const list = el("ol", "kirinuki-ranges");
+    for (const seg of segs) {
+        const li = el("li");
+        li.append(external(jumpUrl(game.videoId, seg.start), rangeText(seg)));
+        list.append(li);
+    }
+    block.append(list);
+    block.append(el("p", "kirinuki-total", `${segs.length} 場面・合計 ${formatDuration(totalSeconds(segs))}`));
+    block.append(copyButton("配信の URL と時間をコピー", copyText(game.videoId, segs)));
+    return { block, seconds: totalSeconds(segs), count: segs.length };
+}
+
+function rulesBlock() {
+    const box = el("section", "kirinuki-rules");
+    box.append(el("h3", null, "投稿するときの決まり"));
+    const list = el("ul");
+    list.append(el("li", null, `1 本 ${formatDuration(RULES.maxClipSeconds)}まで。同じ試合から切り抜くのは合計 ${formatDuration(RULES.maxMatchSeconds)}まで`));
+    list.append(el("li", null, "投稿に、次の 2 行と配信の URL を入れる（X では、配信の URL は返信に入れてもよい）"));
+    list.append(el("li", null, `投稿できるのは ${RULES.periodEnd}まで`));
+    box.append(list);
+    const text = RULES.requiredText.join("\n");
+    box.append(el("pre", "kirinuki-required", text));
+    box.append(copyButton("2 行をコピー", text));
+    const more = el("p", "kirinuki-note");
+    more.append(external(RULES.guidelineURL, "大会の切り抜きガイドライン"), "（日本ハンドボール協会）");
+    box.append(more);
+    return box;
+}
+
+function resultNodes(parts, options) {
+    const blocks = parts.map((part) => gameBlock(part, options));
+    const seconds = blocks.reduce((sum, b) => sum + b.seconds, 0);
+    const count = blocks.reduce((sum, b) => sum + b.count, 0);
+    const nodes = [el("p", "kirinuki-summary",
+        `${blocks.length} 試合・${count} 場面・合計 ${formatDuration(seconds)}（得点の 6 秒前から、笛の 1 秒後まで）`)];
+    if (seconds > RULES.maxClipSeconds) {
+        nodes.push(el("p", "kirinuki-warn", `合計が ${formatDuration(RULES.maxClipSeconds)}を超えています。1 本 ${formatDuration(RULES.maxClipSeconds)}までなので、分けるか場面を減らしてください。`));
+    }
+    nodes.push(...blocks.map((b) => b.block), rulesBlock());
+    return nodes;
+}
+
+function showTeamResult(team, player) {
+    begin();
+    const parts = [...player.games].sort((a, b) => a.game.entry.date.localeCompare(b.game.entry.date));
+    show(heading(`${playerLabel(player)}（${team}）`), nav(), ...resultNodes(parts));
+}
+
+function showMatchResult(game, scorer) {
+    begin();
+    show(heading(`${playerLabel(scorer)}（${scorer.team}）`), nav(), ...resultNodes([{ game, goals: scorer.goals }]));
+}
+
+function loadTurnstile() {
+    turnstileLoading ??= new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = TURNSTILE_SRC;
+        script.async = true;
+        script.addEventListener("load", () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("turnstile"))));
+        script.addEventListener("error", reject);
+        document.head.append(script);
+    });
+    turnstileLoading.catch(() => { turnstileLoading = null; });
+    return turnstileLoading;
+}
+
+const CONSULT_ERRORS = {
+    turnstile: "確認が済んでいませんでした。少し待ってから、もう一度送ってください。",
+    unavailable: "今は相談できません。時間をおいて試すか、チームや試合から選んでください。",
+};
+
+async function picksParts(picks) {
+    const parts = [];
+    for (const pick of picks) {
+        const entry = entries.find((e) => e.slug === pick.game);
+        if (!entry) continue;
+        const game = await loadGame(entry);
+        const goals = goalsByNumber(game.match, pick.goals);
+        if (game.usable && goals.length) parts.push({ game, goals });
+    }
+    return parts.sort((a, b) => a.game.entry.date.localeCompare(b.game.entry.date) || a.game.entry.slug.localeCompare(b.game.entry.slug));
+}
+
+function consultView() {
+    const state = { messages: [], parts: [], status: "", draft: "" };
+    return function render() {
+        const live = begin();
+        const nodes = [heading("AI アシスタントに相談する"), nav()];
+        nodes.push(el("p", "kirinuki-note", "作りたい切り抜きを書いてください。AI アシスタントが大会の得点の一覧から場面を選び、このページが時間を出します。"));
+        if (!state.messages.length) {
+            const examples = el("ul", "kirinuki-examples");
+            for (const text of ["決勝の後半の得点を全部", "準決勝で同点に追いついた得点", "最後の 5 分の得点"]) examples.append(el("li", null, text));
+            nodes.push(el("p", "kirinuki-note", "たとえば:"), examples);
+        }
+        const chat = el("div", "kirinuki-chat");
+        for (const m of state.messages) {
+            chat.append(el("p", m.role === "user" ? "kirinuki-say-user" : "kirinuki-say-claude", m.role === "user" ? m.text : m.reply));
+        }
+        if (state.messages.length) nodes.push(chat);
+
+        const asked = state.messages.filter((m) => m.role === "user").length;
+        if (asked >= CONSULT.turnsMax) {
+            const end = el("p", "kirinuki-note", "相談はここまでです。続けるときは、最初からやり直してください。");
+            nodes.push(end, linkButton("最初からやり直す", () => go(consultView())));
+        } else {
+            nodes.push(consultForm(state, render, live));
+        }
+        if (state.parts.length) nodes.push(...resultNodes(state.parts, { detail: true }));
+        show(...nodes);
+    };
+}
+
+function consultForm(state, render, live) {
+    const box = el("textarea", "kirinuki-input");
+    box.maxLength = CONSULT.questionMax;
+    box.rows = 3;
+    box.required = true;
+    box.setAttribute("aria-label", "作りたい切り抜き");
+    box.value = state.draft;
+    const check = el("div", "kirinuki-turnstile");
+    const button = el("button", "kirinuki-copy", state.messages.length ? "続けて相談する" : "相談する");
+    button.type = "submit";
+    const status = el("p", "kirinuki-note", state.status);
+    status.setAttribute("aria-live", "polite");
+    const privacy = el("p", "kirinuki-note", "書いた内容は、場面を選ぶために AI アシスタントに送ります。名前や連絡先は書かないでください。");
+    const form = el("form", "kirinuki-form");
+    form.append(box, privacy, check, button, status);
+
+    let widget = null;
+    loadTurnstile().then((turnstile) => {
+        if (live()) widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja" });
+    }).catch(() => {
+        status.textContent = CONSULT_ERRORS.unavailable;
+        button.disabled = true;
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const text = box.value.trim();
+        if (!text) return;
+        const token = widget === null ? "" : window.turnstile.getResponse(widget);
+        if (!token) {
+            status.textContent = CONSULT_ERRORS.turnstile;
+            return;
+        }
+        button.disabled = true;
+        status.textContent = "AI アシスタントが選んでいます…";
+        const messages = [...state.messages.map((m) => (m.role === "user" ? m : { role: m.role, reply: m.reply, picks: m.picks })), { role: "user", text }];
+        try {
+            const res = await fetch(`${POST_BASE}/kirinuki`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messages, turnstileToken: token }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || typeof data.reply !== "string" || !Array.isArray(data.picks)) {
+                state.status = CONSULT_ERRORS[data.error] ?? CONSULT_ERRORS.unavailable;
+                state.draft = text;
+            } else {
+                state.messages = [...messages, { role: "assistant", reply: data.reply, picks: data.picks }];
+                state.status = "";
+                state.draft = "";
+                if (data.picks.length) state.parts = await picksParts(data.picks);
+            }
+        } catch {
+            state.status = CONSULT_ERRORS.unavailable;
+            state.draft = text;
+        }
+        window.turnstile.remove(widget);
+        if (live()) render();
+    });
+    return form;
+}
+
+async function start() {
+    if (!root) return;
+    try {
+        entries = await loadEntries();
+    } catch {
+        failed();
+        return;
+    }
+    go(showStart);
+}
+
+start();
