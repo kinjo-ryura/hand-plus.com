@@ -16,7 +16,7 @@ import {
     scorersOfMatch,
     segments,
     sideOf,
-    teamsOf,
+    teamGroupsOf,
     totalSeconds,
     videoIdOf,
     watchUrl,
@@ -40,7 +40,7 @@ async function fetchJson(path) {
     return res.json();
 }
 
-let openStages = null;
+const openGroups = new Map();
 
 async function loadEntries() {
     const index = await fetchJson("competitions/index.json");
@@ -175,11 +175,12 @@ function showStart() {
 
 function showTeams() {
     begin();
-    const list = el("div", "kirinuki-options kirinuki-grid");
-    for (const team of teamsOf(entries)) {
-        list.append(option(team, null, () => go(() => showPlayers(team))));
-    }
-    show(heading("チームを選ぶ"), nav(), list);
+    const groups = teamGroupsOf(entries).map(({ title, teams }) => {
+        const list = el("div", "kirinuki-options kirinuki-grid");
+        for (const team of teams) list.append(option(team, null, () => go(() => showPlayers(team))));
+        return { title, count: `${teams.length} チーム`, list };
+    });
+    show(heading("チームを選ぶ"), nav(), ...groupBlocks("teams", groups, []));
 }
 
 async function showPlayers(team) {
@@ -210,6 +211,33 @@ async function showPlayers(team) {
     show(...nodes);
 }
 
+function matchOption(entry) {
+    const b = el("button", "kirinuki-option kirinuki-match");
+    b.type = "button";
+    b.setAttribute("aria-label", `${entry.homeTeamName} 対 ${entry.awayTeamName}`);
+    b.append(
+        el("span", "kirinuki-match-home", entry.homeTeamShortName ?? entry.homeTeamName),
+        el("span", "kirinuki-match-vs", "vs"),
+        el("span", "kirinuki-match-away", entry.awayTeamShortName ?? entry.awayTeamName),
+    );
+    b.addEventListener("click", () => go(() => showMatchPlayers(entry)));
+    return b;
+}
+
+function groupBlocks(view, groups, defaultOpen) {
+    if (!openGroups.has(view)) openGroups.set(view, new Set(defaultOpen));
+    const open = openGroups.get(view);
+    return groups.map(({ title, count, list }) => {
+        const block = el("details", "kirinuki-round");
+        block.open = open.has(title);
+        block.addEventListener("toggle", () => (block.open ? open.add(title) : open.delete(title)));
+        const summary = el("summary");
+        summary.append(el("span", null, title), el("span", "kirinuki-round-count", count));
+        block.append(summary, list);
+        return block;
+    });
+}
+
 function showMatches() {
     begin();
     const stages = new Map();
@@ -217,22 +245,12 @@ function showMatches() {
         if (!stages.has(entry.stage)) stages.set(entry.stage, []);
         stages.get(entry.stage).push(entry);
     }
-    if (!openStages) openStages = new Set([...stages.keys()].slice(-1));
-    const groups = [];
-    for (const [stage, games] of stages) {
-        const group = el("details", "kirinuki-round");
-        group.open = openStages.has(stage);
-        group.addEventListener("toggle", () => (group.open ? openStages.add(stage) : openStages.delete(stage)));
-        const summary = el("summary");
-        summary.append(el("span", null, stage), el("span", "kirinuki-round-count", `${games.length} 試合`));
-        const list = el("div", "kirinuki-options");
-        for (const entry of games) {
-            list.append(option(`${entry.homeTeamName} vs ${entry.awayTeamName}`, null, () => go(() => showMatchPlayers(entry))));
-        }
-        group.append(summary, list);
-        groups.push(group);
-    }
-    show(heading("試合を選ぶ"), nav(), ...groups);
+    const groups = [...stages].map(([stage, games]) => {
+        const list = el("div", "kirinuki-options kirinuki-grid");
+        for (const entry of games) list.append(matchOption(entry));
+        return { title: stage, count: `${games.length} 試合`, list };
+    });
+    show(heading("試合を選ぶ"), nav(), ...groupBlocks("matches", groups, [...stages.keys()].slice(-1)));
 }
 
 async function showMatchPlayers(entry) {
@@ -365,7 +383,7 @@ function consultView() {
     return function render() {
         const live = begin();
         const nodes = [heading("AI アシスタントに相談する"), nav()];
-        nodes.push(el("p", "kirinuki-note", "作りたい切り抜きを書いてください。AI アシスタントが大会の得点の一覧から場面を選び、このページが時間を出します。"));
+        nodes.push(el("p", "kirinuki-note", "作りたい切り抜きを書いてください。AI アシスタントが大会の得点の一覧から場面を選び、時間を出します。"));
         const chat = el("div", "kirinuki-chat");
         for (const m of state.messages) {
             chat.append(el("p", m.role === "user" ? "kirinuki-say-user" : "kirinuki-say-claude", m.role === "user" ? m.text : m.reply));
@@ -390,7 +408,7 @@ function consultForm(state, render, live) {
     box.rows = 3;
     box.required = true;
     box.setAttribute("aria-label", "作りたい切り抜き");
-    if (!state.messages.length) box.placeholder = "例: 決勝の後半の得点を全部\n例: 準決勝で同点に追いついた得点\n例: 最後の 5 分の得点";
+    if (!state.messages.length) box.placeholder = "決勝の後半の得点を全部\n準決勝で同点に追いついた得点\n最後の 5 分の得点";
     box.value = state.draft;
     const check = el("div", "kirinuki-turnstile");
     const button = el("button", "kirinuki-copy", state.messages.length ? "続けて相談する" : "相談する");
