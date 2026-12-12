@@ -135,8 +135,9 @@ function option(main, sub, onClick, className = "kirinuki-option") {
     return b;
 }
 
-function copyButton(label, text) {
-    const b = el("button", "kirinuki-copy", label);
+function copyBox(lines, text) {
+    const label = "コピー";
+    const b = el("button", "kirinuki-copybox-button", label);
     b.type = "button";
     b.addEventListener("click", async () => {
         try {
@@ -147,7 +148,15 @@ function copyButton(label, text) {
         }
         setTimeout(() => { b.textContent = label; }, 2000);
     });
-    return b;
+    const body = el("div", "kirinuki-copybox-lines");
+    for (const line of lines) {
+        const row = el("div");
+        row.append(line);
+        body.append(row);
+    }
+    const box = el("div", "kirinuki-copybox");
+    box.append(body, b);
+    return box;
 }
 
 function external(href, text) {
@@ -284,9 +293,6 @@ function gameBlock({ game, goals }, { detail = false } = {}) {
     const segs = segments(goals);
     const block = el("section", "kirinuki-game");
     block.append(el("h3", null, game.entry.label));
-    const source = el("p", "kirinuki-source", "配信: ");
-    source.append(external(watchUrl(game.videoId), watchUrl(game.videoId)));
-    block.append(source);
     if (detail) {
         const picked = el("ul", "kirinuki-picked");
         for (const g of goals) {
@@ -295,20 +301,19 @@ function gameBlock({ game, goals }, { detail = false } = {}) {
         }
         block.append(picked);
     }
-    const list = el("ol", "kirinuki-ranges");
-    for (const seg of segs) {
-        const li = el("li");
-        li.append(external(jumpUrl(game.videoId, seg.start), rangeText(seg)));
-        list.append(li);
-    }
-    block.append(list);
+    block.append(copyBox([
+        external(watchUrl(game.videoId), watchUrl(game.videoId)),
+        ...segs.map((seg) => external(jumpUrl(game.videoId, seg.start), rangeText(seg))),
+    ], copyText(game.videoId, segs)));
     block.append(el("p", "kirinuki-total", `${segs.length} 場面・合計 ${formatDuration(totalSeconds(segs))}`));
-    block.append(copyButton("配信の URL と時間をコピー", copyText(game.videoId, segs)));
     return { block, seconds: totalSeconds(segs), count: segs.length };
 }
 
-function rulesBlock() {
+function rulesBlock(summary, warn) {
     const box = el("section", "kirinuki-rules");
+    box.append(el("h3", null, "上記を切り抜いた場合の合計"));
+    box.append(el("p", "kirinuki-summary", summary));
+    if (warn) box.append(el("p", "kirinuki-warn", warn));
     box.append(el("h3", null, "投稿するときの決まり"));
     const list = el("ul");
     list.append(el("li", null, `1 本 ${formatDuration(RULES.maxClipSeconds)}まで。同じ試合から切り抜くのは合計 ${formatDuration(RULES.maxMatchSeconds)}まで`));
@@ -316,8 +321,7 @@ function rulesBlock() {
     list.append(el("li", null, `投稿できるのは ${RULES.periodEnd}まで`));
     box.append(list);
     const text = RULES.requiredText.join("\n");
-    box.append(el("pre", "kirinuki-required", text));
-    box.append(copyButton("2 行をコピー", text));
+    box.append(copyBox(RULES.requiredText, text));
     const more = el("p", "kirinuki-note");
     more.append(external(RULES.guidelineURL, "大会の切り抜きガイドライン"), "（日本ハンドボール協会）");
     box.append(more);
@@ -328,13 +332,11 @@ function resultNodes(parts, options) {
     const blocks = parts.map((part) => gameBlock(part, options));
     const seconds = blocks.reduce((sum, b) => sum + b.seconds, 0);
     const count = blocks.reduce((sum, b) => sum + b.count, 0);
-    const nodes = [el("p", "kirinuki-summary",
-        `${blocks.length} 試合・${count} 場面・合計 ${formatDuration(seconds)}（得点の 6 秒前から、笛の 1 秒後まで）`)];
-    if (seconds > RULES.maxClipSeconds) {
-        nodes.push(el("p", "kirinuki-warn", `合計が ${formatDuration(RULES.maxClipSeconds)}を超えています。1 本 ${formatDuration(RULES.maxClipSeconds)}までなので、分けるか場面を減らしてください。`));
-    }
-    nodes.push(...blocks.map((b) => b.block), rulesBlock());
-    return nodes;
+    const summary = `${blocks.length} 試合・${count} 場面・合計 ${formatDuration(seconds)}`;
+    const warn = seconds > RULES.maxClipSeconds
+        ? `合計が ${formatDuration(RULES.maxClipSeconds)}を超えています。1 本 ${formatDuration(RULES.maxClipSeconds)}までなので、分けるか場面を減らしてください。`
+        : null;
+    return [...blocks.map((b) => b.block), rulesBlock(summary, warn)];
 }
 
 function showTeamResult(team, player) {
@@ -379,30 +381,79 @@ async function picksParts(picks) {
 }
 
 function consultView() {
-    const state = { messages: [], parts: [], status: "", draft: "" };
+    const state = { messages: [], parts: [], partsAt: -1, status: "", draft: "", pending: null };
+    let current = () => false;
     return function render() {
         const live = begin();
-        const nodes = [heading("AI アシスタントに相談する"), nav()];
-        nodes.push(el("p", "kirinuki-note", "作りたい切り抜きを書いてください。AI アシスタントが大会の得点の一覧から場面を選び、時間を出します。"));
+        current = live;
+        const privacy = el("p", "kirinuki-note kirinuki-privacy", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。");
+        const nodes = [privacy, heading("AI アシスタントに相談する"), nav()];
         const chat = el("div", "kirinuki-chat");
-        for (const m of state.messages) {
-            chat.append(el("p", m.role === "user" ? "kirinuki-say-user" : "kirinuki-say-claude", m.role === "user" ? m.text : m.reply));
-        }
-        if (state.messages.length) nodes.push(chat);
+        chat.append(claudeRow(el("p", "kirinuki-say-claude", "作りたい切り抜きを教えてください。大会の得点の一覧から場面を選んで、時間を出します。")));
+        state.messages.forEach((m, i) => {
+            chat.append(m.role === "user" ? el("p", "kirinuki-say-user", m.text) : claudeRow(el("p", "kirinuki-say-claude", m.reply)));
+            if (i === state.partsAt && state.parts.length) chat.append(...resultRows(state.parts));
+        });
+        if (state.pending !== null) chat.append(el("p", "kirinuki-say-user", state.pending), claudeRow(pendingBubble()));
+        nodes.push(chat);
 
         const asked = state.messages.filter((m) => m.role === "user").length;
+        if (state.pending !== null) {
+            show(...nodes);
+            return;
+        }
         if (asked >= CONSULT.turnsMax) {
             const end = el("p", "kirinuki-note", "相談はここまでです。続けるときは、最初からやり直してください。");
             nodes.push(end, linkButton("最初からやり直す", () => go(consultView())));
         } else {
-            nodes.push(consultForm(state, render, live));
+            nodes.push(consultForm(state, render, live, () => current()));
         }
-        if (state.parts.length) nodes.push(...resultNodes(state.parts, { detail: true }));
         show(...nodes);
     };
 }
 
-function consultForm(state, render, live) {
+function resultRows(parts) {
+    return resultNodes(parts, { detail: true }).map((node) => {
+        node.classList.add("kirinuki-say-claude");
+        return claudeRow(node);
+    });
+}
+
+function claudeRow(say) {
+    const icon = el("img", "kirinuki-avatar");
+    icon.src = "images/assistant.jpg";
+    icon.alt = "";
+    icon.width = 36;
+    icon.height = 36;
+    const col = el("div", "kirinuki-say-col");
+    col.append(say);
+    const row = el("div", "kirinuki-say-row");
+    row.append(icon, col);
+    return row;
+}
+
+function pendingBubble() {
+    const bubble = el("p", "kirinuki-say-claude kirinuki-pending");
+    bubble.setAttribute("role", "status");
+    const dots = el("span", "kirinuki-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(el("span"), el("span"), el("span"));
+    bubble.append(dots, "場面を選んでいます…");
+    return bubble;
+}
+
+function sendIcon() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M3 20.5 21.5 12 3 3.5v6.6L15 12 3 13.9z");
+    svg.append(path);
+    return svg;
+}
+
+function consultForm(state, render, live, current) {
     const box = el("textarea", "kirinuki-input");
     box.maxLength = CONSULT.questionMax;
     box.rows = 3;
@@ -411,20 +462,29 @@ function consultForm(state, render, live) {
     if (!state.messages.length) box.placeholder = "決勝の後半の得点を全部\n準決勝で同点に追いついた得点\n最後の 5 分の得点";
     box.value = state.draft;
     const check = el("div", "kirinuki-turnstile");
-    const button = el("button", "kirinuki-copy", state.messages.length ? "続けて相談する" : "相談する");
+    const button = el("button", "kirinuki-send");
     button.type = "submit";
+    button.setAttribute("aria-label", state.messages.length ? "続けて相談する" : "相談する");
+    button.append(sendIcon());
+    const row = el("div", "kirinuki-send-row");
+    row.append(box, button);
     const status = el("p", "kirinuki-note", state.status);
     status.setAttribute("aria-live", "polite");
-    const privacy = el("p", "kirinuki-note", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。");
     const form = el("form", "kirinuki-form");
-    form.append(box, button, check, privacy, status);
+    form.append(row, check, status);
+
+    let blocked = false;
+    const sync = () => { button.disabled = blocked || !box.value.trim(); };
+    box.addEventListener("input", sync);
+    sync();
 
     let widget = null;
     loadTurnstile().then((turnstile) => {
         if (live()) widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
     }).catch(() => {
         status.textContent = CONSULT_ERRORS.unavailable;
-        button.disabled = true;
+        blocked = true;
+        sync();
     });
 
     form.addEventListener("submit", async (event) => {
@@ -436,8 +496,9 @@ function consultForm(state, render, live) {
             status.textContent = CONSULT_ERRORS.turnstile;
             return;
         }
-        button.disabled = true;
-        status.textContent = "AI アシスタントが選んでいます…";
+        state.pending = text;
+        state.status = "";
+        render();
         const messages = [...state.messages.map((m) => (m.role === "user" ? m : { role: m.role, reply: m.reply, picks: m.picks })), { role: "user", text }];
         try {
             const res = await fetch(`${POST_BASE}/kirinuki`, {
@@ -453,14 +514,18 @@ function consultForm(state, render, live) {
                 state.messages = [...messages, { role: "assistant", reply: data.reply, picks: data.picks }];
                 state.status = "";
                 state.draft = "";
-                if (data.picks.length) state.parts = await picksParts(data.picks);
+                if (data.picks.length) {
+                    state.parts = await picksParts(data.picks);
+                    state.partsAt = state.messages.length - 1;
+                }
             }
         } catch {
             state.status = CONSULT_ERRORS.unavailable;
             state.draft = text;
         }
+        state.pending = null;
         window.turnstile.remove(widget);
-        if (live()) render();
+        if (current()) render();
     });
     return form;
 }
