@@ -415,7 +415,7 @@ function consultForm(state, render, live) {
     button.type = "submit";
     const status = el("p", "kirinuki-note", state.status);
     status.setAttribute("aria-live", "polite");
-    const privacy = el("p", "kirinuki-note", "書いた内容は、場面を選ぶために AI アシスタントに送ります。名前や連絡先は書かないでください。");
+    const privacy = el("p", "kirinuki-note", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。名前や連絡先は書かないでください。");
     const form = el("form", "kirinuki-form");
     form.append(box, button, check, privacy, status);
 
