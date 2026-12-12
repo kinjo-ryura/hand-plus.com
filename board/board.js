@@ -278,14 +278,14 @@
         const body = el("textarea", { name: "body", rows: "6", maxlength: String(room), required: "",
             placeholder: options.placeholder ?? BODY_PLACEHOLDER });
         fields.push(el("label", { class: "board-field" }, el("span", {}, "本文"), body));
-        const check = el("div", { class: "board-turnstile" });
+        const check = el("div");
         const button = el("button", { type: "submit", class: "board-button" }, kind === "topic" ? "投稿する" : "返信する");
         const status = el("p", { class: "board-status", "aria-live": "polite" });
         const form = el("form", { class: "board-form" }, ...fields, check, el("p", { class: "board-cta" }, button), status);
 
         let widget = null;
         loadTurnstile().then((turnstile) => {
-            widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja" });
+            widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
         }).catch(() => {
             status.textContent = UNAVAILABLE;
             button.disabled = true;

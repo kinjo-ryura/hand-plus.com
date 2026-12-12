@@ -930,10 +930,6 @@ button.board-button:disabled {
     resize: vertical;
 }
 
-.board-turnstile {
-    min-height: 65px;
-}
-
 .board-status {
     color: var(--muted);
 }
