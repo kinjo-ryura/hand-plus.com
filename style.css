@@ -1541,17 +1541,18 @@ button.board-button:disabled {
 .kirinuki-copybox-button {
     flex: none;
     padding: 4px 10px;
-    border: 1px solid var(--border);
+    border: 1px solid var(--brand);
     border-radius: 6px;
     color: var(--text);
     font: inherit;
     font-size: 12px;
-    background: var(--bg-soft);
+    font-weight: 700;
+    background: var(--brand-soft);
     cursor: pointer;
 }
 
 .kirinuki-copybox-button:hover {
-    border-color: var(--muted);
+    background: var(--brand);
 }
 
 .kirinuki-total {

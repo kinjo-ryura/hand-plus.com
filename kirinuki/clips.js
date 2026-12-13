@@ -41,7 +41,7 @@ export function goalsOf(match, side) {
     return out.sort((a, b) => a.seconds - b.seconds);
 }
 
-export const CONSULT = { questionMax: 300, turnsMax: 5, picksMax: 60 };
+export const CONSULT = { questionMax: 300, turnsMax: 5 };
 
 const PERIOD_STARTS = [0, 30 * 60, 60 * 60, 65 * 60];
 const PERIOD_NAMES = ["前半", "後半", "延長前半", "延長後半"];
