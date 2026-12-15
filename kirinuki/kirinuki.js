@@ -17,6 +17,7 @@ import {
     scorersOf,
     scorersOfMatch,
     segments,
+    startOf,
     sideOf,
     teamGroupsOf,
     totalSeconds,
@@ -307,12 +308,17 @@ function gameBlock({ game, goals, scenes = [] }, { detail = false } = {}) {
     block.append(el("h3", null, game.entry.label));
     if (detail) {
         const picked = el("ul", "kirinuki-picked");
+        const line = (g, text) => {
+            const li = el("li");
+            li.append(external(jumpUrl(game.videoId, startOf(g)), clockText(g.clock)), text);
+            picked.append(li);
+        };
         for (const g of goals) {
             const who = g.player ? playerLabel(g.player) : "選手不明";
-            picked.append(el("li", null, `${clockText(g.clock)}　${who}（${g.team}）　${g.home}-${g.away}`));
+            line(g, `　${who}（${g.team}）　${g.home}-${g.away}`);
         }
         for (const s of scenes) {
-            picked.append(el("li", null, `${clockText(s.clock)}　${playerLabel(s.player)}（${s.team}）　${s.kind}の候補`));
+            line(s, `　${playerLabel(s.player)}（${s.team}）　${s.kind}の候補`);
         }
         block.append(picked);
     }

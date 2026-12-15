@@ -185,13 +185,17 @@ export function playerLabel(player) {
     return [number, player.name].filter(Boolean).join(" ");
 }
 
+export function startOf(g, before = BEFORE_SECONDS) {
+    return Math.floor(Math.max(0, g.seconds - (g.before ?? before)));
+}
+
 export function segments(goals, { before = BEFORE_SECONDS, after = AFTER_SECONDS, afterWhistle = AFTER_WHISTLE_SECONDS } = {}) {
     const raw = [...goals]
         .sort((a, b) => a.seconds - b.seconds)
         .map((g) => {
             let end = g.seconds + after;
             if (g.whistle != null) end = Math.max(end, g.whistle + afterWhistle);
-            return { start: Math.floor(Math.max(0, g.seconds - (g.before ?? before))), end: Math.ceil(end) };
+            return { start: startOf(g, before), end: Math.ceil(end) };
         });
     const merged = [];
     for (const seg of raw) {
