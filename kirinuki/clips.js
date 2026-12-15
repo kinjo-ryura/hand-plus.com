@@ -3,6 +3,10 @@ export const COMPETITION_ID = "nihon-senshuken-2026";
 export const BEFORE_SECONDS = 6;
 export const AFTER_SECONDS = 1;
 export const AFTER_WHISTLE_SECONDS = 1;
+export const SCENE_BEFORE_SECONDS = 8;
+
+export const SCENE_KINDS = { block: "ブロック", passCut: "パスカット", save: "セーブ", defense: "ディフェンス" };
+export const SCENE_NOTE = "守りの場面は、自動で拾った候補です。外れも混ざるので、開いて確かめてください。";
 
 export const RULES = {
     maxClipSeconds: 180,
@@ -99,6 +103,37 @@ export function allGoalsOf(match) {
     });
 }
 
+export function scenesOf(match, doc) {
+    const players = new Map();
+    for (const side of ["home", "away"]) {
+        for (const p of match?.teams?.[side]?.players ?? []) players.set(`${side}:${p.key}`, p);
+    }
+    const clock = matchClock(match);
+    const out = [];
+    for (const [i, s] of (Array.isArray(doc?.scenes) ? doc.scenes : []).entries()) {
+        const seconds = s?.videoElapsedSeconds;
+        const p = players.get(`${s?.teamKey}:${s?.playerKey}`);
+        if (typeof seconds !== "number" || !Object.hasOwn(SCENE_KINDS, s.kind) || !p) continue;
+        out.push({
+            no: i + 1,
+            seconds,
+            whistle: null,
+            before: SCENE_BEFORE_SECONDS,
+            side: s.teamKey,
+            team: match.teams[s.teamKey].name,
+            player: { id: playerId(p), name: p.name ?? null, jersey: p.jerseyNumber ?? null },
+            kind: SCENE_KINDS[s.kind],
+            clock: clock(seconds),
+        });
+    }
+    return out;
+}
+
+export function scenesByNumber(match, doc, numbers) {
+    const wanted = new Set(numbers);
+    return scenesOf(match, doc).filter((s) => wanted.has(s.no));
+}
+
 export function scorersOfMatch(match) {
     const byId = new Map();
     for (const g of allGoalsOf(match)) {
@@ -156,7 +191,7 @@ export function segments(goals, { before = BEFORE_SECONDS, after = AFTER_SECONDS
         .map((g) => {
             let end = g.seconds + after;
             if (g.whistle != null) end = Math.max(end, g.whistle + afterWhistle);
-            return { start: Math.floor(Math.max(0, g.seconds - before)), end: Math.ceil(end) };
+            return { start: Math.floor(Math.max(0, g.seconds - (g.before ?? before))), end: Math.ceil(end) };
         });
     const merged = [];
     for (const seg of raw) {
@@ -216,6 +251,7 @@ export function shortDate(iso) {
 export function goalTable(games) {
     const lines = [];
     const counts = {};
+    const sceneCounts = {};
     for (const game of games) {
         const goals = allGoalsOf(game.match);
         counts[game.slug] = goals.length;
@@ -225,8 +261,15 @@ export function goalTable(games) {
             const who = g.player ? playerLabel(g.player) : "選手不明";
             lines.push(`${g.no} ${clockText(g.clock)} ${g.side === "home" ? "H" : "A"} ${who} ${g.home}-${g.away}`);
         }
+        const scenes = scenesOf(game.match, game.scenes);
+        if (!scenes.length) continue;
+        sceneCounts[game.slug] = Math.max(...scenes.map((s) => s.no));
+        lines.push("守りの場面の候補:");
+        for (const s of scenes) {
+            lines.push(`D${s.no} ${clockText(s.clock)} ${s.side === "home" ? "H" : "A"} ${playerLabel(s.player)} ${s.kind}`);
+        }
     }
-    return { text: lines.join("\n"), counts };
+    return { text: lines.join("\n"), counts, sceneCounts };
 }
 
 export const TEAM_GROUPS = ["リーグH", "大学", "その他"];

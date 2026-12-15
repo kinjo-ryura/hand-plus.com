@@ -3,6 +3,7 @@ import {
     CONSULT,
     EXCLUDED_VIDEOS,
     RULES,
+    SCENE_NOTE,
     clockText,
     copyText,
     formatDuration,
@@ -12,6 +13,7 @@ import {
     mergeScorers,
     playerLabel,
     rangeText,
+    scenesByNumber,
     scorersOf,
     scorersOfMatch,
     segments,
@@ -29,6 +31,7 @@ const root = document.getElementById("kirinuki");
 const POST_BASE = root?.dataset.consultPost ?? "";
 const SITEKEY = root?.dataset.consultSitekey ?? "";
 const matches = new Map();
+const sceneDocs = new Map();
 const views = [];
 let entries = [];
 let renderId = 0;
@@ -62,6 +65,15 @@ function loadMatch(slug) {
         matches.set(slug, loading);
     }
     return matches.get(slug);
+}
+
+function loadScenes(slug) {
+    if (!sceneDocs.has(slug)) {
+        const loading = fetch(`${RAW_BASE}/scenes/${slug}.json`).then((res) => (res.ok ? res.json() : null));
+        loading.catch(() => sceneDocs.delete(slug));
+        sceneDocs.set(slug, loading);
+    }
+    return sceneDocs.get(slug);
 }
 
 async function loadGame(entry) {
@@ -289,8 +301,8 @@ async function showMatchPlayers(entry) {
     show(...nodes);
 }
 
-function gameBlock({ game, goals }, { detail = false } = {}) {
-    const segs = segments(goals);
+function gameBlock({ game, goals, scenes = [] }, { detail = false } = {}) {
+    const segs = segments([...goals, ...scenes]);
     const block = el("section", "kirinuki-game");
     block.append(el("h3", null, game.entry.label));
     if (detail) {
@@ -299,8 +311,12 @@ function gameBlock({ game, goals }, { detail = false } = {}) {
             const who = g.player ? playerLabel(g.player) : "選手不明";
             picked.append(el("li", null, `${clockText(g.clock)}　${who}（${g.team}）　${g.home}-${g.away}`));
         }
+        for (const s of scenes) {
+            picked.append(el("li", null, `${clockText(s.clock)}　${playerLabel(s.player)}（${s.team}）　${s.kind}の候補`));
+        }
         block.append(picked);
     }
+    if (scenes.length) block.append(el("p", "kirinuki-note", SCENE_NOTE));
     block.append(copyBox([
         external(watchUrl(game.videoId), watchUrl(game.videoId)),
         ...segs.map((seg) => external(jumpUrl(game.videoId, seg.start), rangeText(seg))),
@@ -374,8 +390,11 @@ async function picksParts(picks) {
         const entry = entries.find((e) => e.slug === pick.game);
         if (!entry) continue;
         const game = await loadGame(entry);
-        const goals = goalsByNumber(game.match, pick.goals);
-        if (game.usable && goals.length) parts.push({ game, goals });
+        if (!game.usable) continue;
+        const goals = goalsByNumber(game.match, Array.isArray(pick.goals) ? pick.goals : []);
+        const wanted = Array.isArray(pick.scenes) ? pick.scenes : [];
+        const scenes = wanted.length ? scenesByNumber(game.match, await loadScenes(entry.slug).catch(() => null), wanted) : [];
+        if (goals.length || scenes.length) parts.push({ game, goals, scenes });
     }
     return parts.sort((a, b) => a.game.entry.date.localeCompare(b.game.entry.date) || a.game.entry.slug.localeCompare(b.game.entry.slug));
 }
@@ -389,7 +408,7 @@ function consultView() {
         const privacy = el("p", "kirinuki-note kirinuki-privacy", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。");
         const nodes = [privacy, heading("AI アシスタントに相談する"), nav()];
         const chat = el("div", "kirinuki-chat");
-        chat.append(claudeRow(el("p", "kirinuki-say-claude", "作りたい切り抜きを教えてください。大会の得点の一覧から場面を選んで、時間を出します。")));
+        chat.append(claudeRow(el("p", "kirinuki-say-claude", "作りたい切り抜きを教えてください。大会の得点の一覧と、守りの場面の候補から場面を選んで、時間を出します。")));
         state.messages.forEach((m, i) => {
             chat.append(m.role === "user" ? el("p", "kirinuki-say-user", m.text) : claudeRow(el("p", "kirinuki-say-claude", m.reply)));
             if (i === state.partsAt && state.parts.length) chat.append(...resultRows(state.parts));
