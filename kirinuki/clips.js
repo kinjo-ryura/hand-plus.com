@@ -106,14 +106,15 @@ export function allGoalsOf(match) {
 
 function nextGoalFinder(match, goals) {
     const starts = controlSpans(match, "phaseStart").map((p) => p.start);
-    let last = -Infinity;
+    let prev = null;
     const windows = goals.map((g) => {
-        const since = Math.max(0, last + STOP_SECONDS.afterGoal, ...starts.filter((s) => s < g.seconds));
-        if (g.seconds > last) last = g.seconds;
-        return { goal: g, from: Math.max(since, g.seconds - STOP_SECONDS.longest), to: g.seconds - STOP_SECONDS.nearest };
+        const since = Math.max(0, prev ? prev.seconds + STOP_SECONDS.afterGoal : 0, ...starts.filter((s) => s < g.seconds));
+        const attacking = prev && prev.side !== g.side && !starts.some((s) => s > prev.seconds && s < g.seconds);
+        prev = g;
+        return { goal: g, attacking, from: Math.max(since, g.seconds - STOP_SECONDS.longest), to: g.seconds - STOP_SECONDS.nearest };
     });
     return (side, seconds) => {
-        const g = windows.find((w) => w.goal.side === side && w.from <= seconds && seconds <= w.to)?.goal;
+        const g = windows.find((w) => !w.attacking && w.goal.side === side && w.from <= seconds && seconds <= w.to)?.goal;
         return g ? { no: g.no, seconds: g.seconds, home: g.home, away: g.away } : null;
     };
 }
