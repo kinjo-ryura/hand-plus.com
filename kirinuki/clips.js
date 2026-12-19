@@ -4,6 +4,7 @@ export const BEFORE_SECONDS = 6;
 export const AFTER_SECONDS = 1;
 export const AFTER_WHISTLE_SECONDS = 1;
 export const SCENE_BEFORE_SECONDS = 8;
+const STOP_SECONDS = { afterGoal: 8, longest: 25, nearest: 3 };
 
 export const SCENE_KINDS = { block: "ブロック", passCut: "パスカット", save: "セーブ", defense: "ディフェンス" };
 export const SCENE_NOTE = "守りの場面は、自動で拾った候補です。外れも混ざるので、開いて確かめてください。";
@@ -103,12 +104,27 @@ export function allGoalsOf(match) {
     });
 }
 
-export function scenesOf(match, doc) {
+function nextGoalFinder(match, goals) {
+    const starts = controlSpans(match, "phaseStart").map((p) => p.start);
+    let last = -Infinity;
+    const windows = goals.map((g) => {
+        const since = Math.max(0, last + STOP_SECONDS.afterGoal, ...starts.filter((s) => s < g.seconds));
+        if (g.seconds > last) last = g.seconds;
+        return { goal: g, from: Math.max(since, g.seconds - STOP_SECONDS.longest), to: g.seconds - STOP_SECONDS.nearest };
+    });
+    return (side, seconds) => {
+        const g = windows.find((w) => w.goal.side === side && w.from <= seconds && seconds <= w.to)?.goal;
+        return g ? { no: g.no, seconds: g.seconds, home: g.home, away: g.away } : null;
+    };
+}
+
+export function scenesOf(match, doc, goals = allGoalsOf(match)) {
     const players = new Map();
     for (const side of ["home", "away"]) {
         for (const p of match?.teams?.[side]?.players ?? []) players.set(`${side}:${p.key}`, p);
     }
     const clock = matchClock(match);
+    const nextGoal = nextGoalFinder(match, goals);
     const out = [];
     for (const [i, s] of (Array.isArray(doc?.scenes) ? doc.scenes : []).entries()) {
         const seconds = s?.videoElapsedSeconds;
@@ -124,6 +140,7 @@ export function scenesOf(match, doc) {
             player: { id: playerId(p), name: p.name ?? null, jersey: p.jerseyNumber ?? null },
             kind: SCENE_KINDS[s.kind],
             clock: clock(seconds),
+            nextGoal: nextGoal(s.teamKey, seconds),
         });
     }
     return out;
@@ -190,11 +207,13 @@ export function startOf(g, before = BEFORE_SECONDS) {
 }
 
 export function segments(goals, { before = BEFORE_SECONDS, after = AFTER_SECONDS, afterWhistle = AFTER_WHISTLE_SECONDS } = {}) {
+    const times = new Set(goals.map((g) => g.seconds));
     const raw = [...goals]
         .sort((a, b) => a.seconds - b.seconds)
         .map((g) => {
             let end = g.seconds + after;
             if (g.whistle != null) end = Math.max(end, g.whistle + afterWhistle);
+            if (g.nextGoal && times.has(g.nextGoal.seconds)) end = Math.max(end, g.nextGoal.seconds);
             return { start: startOf(g, before), end: Math.ceil(end) };
         });
     const merged = [];
@@ -261,16 +280,20 @@ export function goalTable(games) {
         counts[game.slug] = goals.length;
         lines.push(`## 試合 ${game.slug}: ${game.label}（${shortDate(game.date)}）`);
         lines.push(`H=${game.match.teams.home.name} A=${game.match.teams.away.name}`);
+        let level = false;
         for (const g of goals) {
             const who = g.player ? playerLabel(g.player) : "選手不明";
-            lines.push(`${g.no} ${clockText(g.clock)} ${g.side === "home" ? "H" : "A"} ${who} ${g.home}-${g.away}`);
+            const turn = g.home === g.away ? " 同点" : level ? " 勝ち越し" : "";
+            lines.push(`${g.no} ${clockText(g.clock)} ${g.side === "home" ? "H" : "A"} ${who} ${g.home}-${g.away}${turn}`);
+            level = g.home === g.away;
         }
-        const scenes = scenesOf(game.match, game.scenes);
+        const scenes = scenesOf(game.match, game.scenes, goals);
         if (!scenes.length) continue;
         sceneCounts[game.slug] = Math.max(...scenes.map((s) => s.no));
         lines.push("守りの場面の候補:");
         for (const s of scenes) {
-            lines.push(`D${s.no} ${clockText(s.clock)} ${s.side === "home" ? "H" : "A"} ${playerLabel(s.player)} ${s.kind}`);
+            const next = s.nextGoal ? ` →得点${s.nextGoal.no}（${s.nextGoal.home}-${s.nextGoal.away}）` : "";
+            lines.push(`D${s.no} ${clockText(s.clock)} ${s.side === "home" ? "H" : "A"} ${playerLabel(s.player)} ${s.kind}${next}`);
         }
     }
     return { text: lines.join("\n"), counts, sceneCounts };
