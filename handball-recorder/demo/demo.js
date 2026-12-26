@@ -676,16 +676,26 @@ function renderTimeline(view, playersById) {
 
 // ── 簡易サマリ（アプリ共有カード相当のコンパクト集計）──
 
+const MIN_MISS_RATIO = 0.15;
+
+function hasFullShotRecords(home, away) {
+    const missed = home.shotMisses + away.shotMisses;
+    const shots = home.goals + away.goals + missed;
+    return shots > 0 && missed / shots >= MIN_MISS_RATIO;
+}
+
 // ラベル列 + 2 チーム列のスタッツ表（アプリの「チーム別」相当）。
 function renderTeamTable(view) {
     const h = view.summary.homeTeam;
     const a = view.summary.awayTeam;
-    const rows = [
-        ['得点', String(h.goals), String(a.goals)],
-        ['シュートミス', String(h.shotMisses), String(a.shotMisses)],
-        ['シュート数', String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
-        ['成功率', rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
-    ];
+    const rows = [['得点', String(h.goals), String(a.goals)]];
+    if (hasFullShotRecords(h, a)) {
+        rows.push(
+            ['シュートミス', String(h.shotMisses), String(a.shotMisses)],
+            ['シュート数', String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
+            ['成功率', rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
+        );
+    }
     const table = el('table', 'stat-table');
     const thead = el('thead');
     const htr = el('tr');
