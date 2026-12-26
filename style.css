@@ -885,6 +885,14 @@ footer.site p {
     min-height: 100vh;
 }
 
+@media (scripting: enabled) {
+    .kirinuki[aria-busy] ~ *,
+    .finder[aria-busy] ~ *,
+    main:has(> .kirinuki[aria-busy], > .finder[aria-busy], > .board[aria-busy]) ~ footer {
+        visibility: hidden;
+    }
+}
+
 .board-tabs {
     display: flex;
     gap: 8px;

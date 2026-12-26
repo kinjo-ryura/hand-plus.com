@@ -18,6 +18,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../images/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../images/icon-180.png">
 <link rel="stylesheet" href="../style.css">
+<link rel="modulepreload" href="pick.js">
+<link rel="preload" href="players.json" as="fetch" crossorigin>
 </head>
 <body class="finder-page">
 <header class="site">
@@ -34,7 +36,7 @@
     <h1>推しの選手を見つける</h1>
     <p class="finder-lead">いくつかの質問に答えると、リーグH の選手を 3 人紹介します。気になった選手がいたら、試合で見てみてください。</p>
 
-    <section class="finder" id="finder" data-finder-events="https://board-api.hand-plus.com" aria-live="polite">
+    <section class="finder" id="finder" data-finder-events="https://board-api.hand-plus.com" aria-live="polite" aria-busy="true">
         <noscript><p>このページは JavaScript を使います。</p></noscript>
     </section>
     <p class="finder-origin">このページは、ハンドボール掲示板の議題<a href="../board/?n=9">「推しがいない」</a>から生まれました。</p>

@@ -25,6 +25,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../../images/icon-180.png">
 <link rel="stylesheet" href="../../../style.css">
 <link rel="stylesheet" href="../../demo/demo.css">
+<link rel="modulepreload" href="../../demo/demo.js">
+<link rel="modulepreload" href="../../demo/wasm/handball_toolkit_wasm.js">
+<link rel="preload" href="../../demo/wasm/handball_toolkit_wasm_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="preload" href="https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main/highlights/2026-04-19-bera-bera-vs-aula.json" as="fetch" crossorigin>
 </head>
 <body class="demo-page">
 <header class="site">
@@ -48,14 +52,24 @@
     </nav>
 </div>
 <main data-demo data-highlight="2026-04-19-bera-bera-vs-aula" data-demo-base="../..">
-    <div data-demo-heading></div>
+    <div data-demo-heading>
+        <h1 class="demo-title">石川空選手の得点。</h1>
+        <p class="demo-subtitle">BERA BERA vs AULA・2026年4月19日</p>
+    </div>
 
-    <div class="demo-video-wrap" data-demo-video-wrap hidden>
+    <div class="demo-video-wrap" data-demo-video-wrap>
         <div data-demo-video-mount></div>
     </div>
 
-    <div class="demo-status" data-demo-status>読み込み中…</div>
-    <div data-demo-result></div>
+    <div data-demo-result aria-busy="true">
+        <div class="play-all-bar"><button type="button" class="play-all" disabled>すべて再生（1 シーン）</button></div>
+        <h2 class="section-label with-note"><span>シーン</span><span class="section-note">時刻は動画時間</span></h2>
+        <div class="demo-card timeline-card">
+            <ul class="timeline">
+                <li class="tl-scene"><span class="tl-name" data-demo-status>読み込み中…</span></li>
+            </ul>
+        </div>
+    </div>
 
     <section class="demo-pitch">
         <h2><span class="phrase">アプリでもっと便利な</span><span class="phrase">機能を使おう</span></h2>

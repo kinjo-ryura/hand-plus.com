@@ -34,7 +34,8 @@ const SITEKEY = root?.dataset.consultSitekey ?? "";
 const matches = new Map();
 const sceneDocs = new Map();
 const views = [];
-let entries = [];
+let entries = null;
+let entriesLoading = null;
 let renderId = 0;
 let turnstileLoading = null;
 
@@ -49,14 +50,21 @@ const openGroups = new Map();
 async function loadEntries() {
     const index = await fetchJson("competitions/index.json");
     const comp = (index.competitions ?? []).find((c) => c.id === COMPETITION_ID);
-    const out = [];
-    for (const div of comp?.divisions ?? []) {
+    const lists = await Promise.all((comp?.divisions ?? []).map(async (div) => {
         const list = await fetchJson(`competitions/${div.id}.json`);
-        for (const m of list.matches ?? []) {
-            if (m.hasVideo) out.push({ ...m, label: gameLabel(m, div.title), stage: `${div.title ?? ""}${m.round ?? ""}` });
-        }
+        return (list.matches ?? [])
+            .filter((m) => m.hasVideo)
+            .map((m) => ({ ...m, label: gameLabel(m, div.title), stage: `${div.title ?? ""}${m.round ?? ""}` }));
+    }));
+    return lists.flat().sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));
+}
+
+function ensureEntries() {
+    if (!entriesLoading) {
+        entriesLoading = loadEntries().then((list) => { entries = list; });
+        entriesLoading.catch(() => { entriesLoading = null; });
     }
-    return out.sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));
+    return entriesLoading;
 }
 
 function loadMatch(slug) {
@@ -184,11 +192,28 @@ function failed() {
     show(heading("読み込めませんでした"), nav(), el("p", null, "時間をおいて、ページを開き直してください。"));
 }
 
+function withEntries(title, render) {
+    return async () => {
+        if (!entries) {
+            const live = begin();
+            show(heading(title), nav(), el("p", "kirinuki-note", "読み込んでいます…"));
+            try {
+                await ensureEntries();
+            } catch {
+                if (live()) failed();
+                return;
+            }
+            if (!live()) return;
+        }
+        render();
+    };
+}
+
 function showStart() {
     begin();
     const list = el("div", "kirinuki-options");
-    list.append(option("好きなチームから選ぶ", null, () => go(showTeams), "kirinuki-choice"));
-    list.append(option("試合から選ぶ", null, () => go(showMatches), "kirinuki-choice"));
+    list.append(option("好きなチームから選ぶ", null, () => go(withEntries("チームを選ぶ", showTeams)), "kirinuki-choice"));
+    list.append(option("試合から選ぶ", null, () => go(withEntries("試合を選ぶ", showMatches)), "kirinuki-choice"));
     if (POST_BASE && SITEKEY) {
         list.append(option("AI アシスタントに相談する", null, () => go(consultView()), "kirinuki-choice"));
     }
@@ -391,6 +416,7 @@ const CONSULT_ERRORS = {
 };
 
 async function picksParts(picks) {
+    await ensureEntries();
     const parts = [];
     for (const pick of picks) {
         const entry = entries.find((e) => e.slug === pick.game);
@@ -555,15 +581,11 @@ function consultForm(state, render, live, current) {
     return form;
 }
 
-async function start() {
+function start() {
     if (!root) return;
-    try {
-        entries = await loadEntries();
-    } catch {
-        failed();
-        return;
-    }
+    ensureEntries();
     go(showStart);
+    root.removeAttribute("aria-busy");
 }
 
 start();

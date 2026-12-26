@@ -18,6 +18,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../../images/icon-180.png">
 <link rel="stylesheet" href="../../../style.css">
 <link rel="stylesheet" href="../demo.css">
+<link rel="modulepreload" href="../demo.js">
+<link rel="modulepreload" href="../wasm/handball_toolkit_wasm.js">
+<link rel="preload" href="https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main/matches/index.json" as="fetch" crossorigin>
+<link rel="preload" href="https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main/highlights/index.json" as="fetch" crossorigin>
 </head>
 <body class="demo-page">
 <header class="site">
@@ -47,7 +51,7 @@
     </div>
 
     <div class="demo-status" data-demo-status>読み込み中…</div>
-    <div data-demo-result></div>
+    <div data-demo-result aria-busy="true"></div>
 
     <section class="demo-pitch">
         <h2><span class="phrase">アプリでもっと便利な</span><span class="phrase">機能を使おう</span></h2>
