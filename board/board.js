@@ -11,6 +11,9 @@
     const SHARE_BASE = root.dataset.boardShare;
     const API = `https://api.github.com/repos/${REPO}`;
     const HTML_JSON = "application/vnd.github.html+json";
+    const NEW_ON_GITHUB = `https://github.com/${REPO}/issues/new?template=board.yml`;
+    const SIGN_UP_GUIDE = "https://docs.github.com/ja/get-started/start-your-journey/creating-an-account-on-github";
+    const SOLVED_HASH = "#solved";
     const LIST_ON_GITHUB = `https://github.com/${REPO}/issues?q=${encodeURIComponent(`is:issue is:open label:${LABEL}`)}`;
     const FORM_HEADING = "本文";
     const PER_PAGE = 100;
@@ -114,6 +117,7 @@
     const TOPIC_LINK = new RegExp(`^https://github\\.com/${REPO.replaceAll(".", "\\.")}/issues/(\\d+)$`);
     const OWNER_IMAGE = "https://private-user-images.githubusercontent.com/";
     const IMAGE_ATTRS = new Set(["src", "alt", "width", "height"]);
+    const IMAGE_NOTE = "［画像は GitHub で見られます］";
 
     function cleanBody(html, linkToGitHub, showImages) {
         const doc = new DOMParser().parseFromString(html || "", "text/html");
@@ -137,7 +141,7 @@
                         if (!IMAGE_ATTRS.has(attr.name)) node.removeAttribute(attr.name);
                     }
                 } else {
-                    node.replaceWith(el("a", { href: linkToGitHub }, "［画像は GitHub で見られます］"));
+                    node.replaceWith(el("a", { href: linkToGitHub }, IMAGE_NOTE));
                 }
             } else if (!KEEP.has(tag)) {
                 node.replaceWith(...node.childNodes);
@@ -201,7 +205,7 @@
         return typeof item.body_html === "string" && typeof item.html_url === "string" ? item : null;
     }
 
-    function anonForm(kind, issueNumber, onPublished, options = {}) {
+    function anonForm(kind, options) {
         const fields = [];
         let title = null;
         if (kind === "topic") {
@@ -215,15 +219,21 @@
         const check = el("div");
         const button = el("button", { type: "submit", class: "board-button" }, kind === "topic" ? "投稿する" : "返信する");
         const status = el("p", { class: "board-status", "aria-live": "polite" });
-        const form = el("form", { class: "board-form" }, ...fields, check, el("p", { class: "board-cta" }, button), status);
+        const form = el("form", { class: "board-form" }, ...fields, check, status, el("p", { class: "board-submit" }, button));
 
         let widget = null;
-        loadTurnstile().then((turnstile) => {
-            widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
-        }).catch(() => {
-            status.textContent = UNAVAILABLE;
-            button.disabled = true;
-        });
+        let prepared = false;
+        function prepare() {
+            if (!button.disabled) status.replaceChildren();
+            if (prepared) return;
+            prepared = true;
+            loadTurnstile().then((turnstile) => {
+                widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
+            }).catch(() => {
+                status.textContent = UNAVAILABLE;
+                button.disabled = true;
+            });
+        }
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -237,7 +247,8 @@
             const text = options.prefix ? `${options.prefix}\n\n${body.value}` : body.value;
             const payload = kind === "topic"
                 ? { title: title.value, body: text, turnstileToken: token }
-                : { issue: issueNumber, body: body.value, turnstileToken: token };
+                : { issue: options.issueNumber, body: body.value, turnstileToken: token };
+            let item = null;
             try {
                 const res = await fetch(`${POST_BASE}/${kind === "topic" ? "topics" : "replies"}`, {
                     method: "POST",
@@ -247,52 +258,144 @@
                 const data = await res.json().catch(() => ({}));
                 if (res.ok) {
                     if (data.result === "published" || data.result === "held") form.reset();
-                    const item = onPublished ? publishedItem(data) : null;
-                    if (item) {
-                        status.textContent = "載りました。";
-                        onPublished(item);
-                    } else {
-                        status.replaceChildren(...resultMessage(kind, data));
-                    }
+                    item = options.onPublished ? publishedItem(data) : null;
+                    status.replaceChildren(...(item ? [] : resultMessage(kind, data)));
                 } else {
                     status.textContent = ERRORS[data.error] ?? UNAVAILABLE;
                 }
             } catch {
                 status.textContent = UNAVAILABLE;
-            } finally {
-                button.disabled = false;
-                window.turnstile.reset(widget);
             }
+            button.disabled = false;
+            window.turnstile.reset(widget);
+            if (item) options.onPublished(item);
+            else options.onAnswer();
         });
-        return form;
+        return { form, prepare };
     }
 
-    function topicList(issues) {
-        return el("ul", { class: "board-list" }, ...issues.map((issue) => el("li", {},
-            el("a", { href: `?n=${issue.number}` }, issue.title),
-            el("p", { class: "board-meta" }, `返信 ${issue.comments} 件・${formatDate(issue.updated_at)}`))));
+    function writePanel(kind, options) {
+        const id = options.prefix ? "board-panel-continue" : `board-panel-${kind}`;
+        const heading = el("h2", { id, tabindex: "-1" }, options.heading);
+        const closeButton = el("button", { type: "button", class: "board-panel-close", "aria-label": "閉じる" }, icon(CLOSE_ICON));
+        const content = el("div", { class: "board-panel-content" }, el("div", { class: "board-panel-head" }, heading, closeButton));
+        const dialog = el("dialog", { class: "board-panel", "aria-labelledby": id }, content);
+        const show = () => {
+            if (!dialog.open) dialog.showModal();
+        };
+        const close = () => dialog.close();
+
+        let anon = null;
+        if (anonEnabled()) {
+            anon = anonForm(kind, {
+                ...options,
+                onAnswer: show,
+                onPublished: options.onPublished && ((item) => {
+                    close();
+                    options.onPublished(item);
+                }),
+            });
+            content.append(...(options.lead ? [options.lead] : []), anon.form);
+        }
+        content.append(...options.notes);
+
+        closeButton.addEventListener("click", close);
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (event) => {
+            pressedOutside = event.target === dialog;
+        });
+        dialog.addEventListener("click", (event) => {
+            if (pressedOutside && event.target === dialog) close();
+        });
+
+        function open() {
+            anon?.prepare();
+            show();
+            const field = matchMedia("(pointer: fine)").matches ? anon?.form.querySelector("input, textarea") : null;
+            (field ?? heading).focus();
+        }
+        return { dialog, open };
     }
 
-    function showSolved(issues) {
-        const solved = document.querySelector("[data-board-solved]");
-        if (!solved || issues.length === 0) return;
-        solved.replaceChildren(el("h2", {}, "解決済み"), topicList(issues));
-        solved.hidden = false;
+    function anonNote(...github) {
+        return el("p", { class: "board-note" }, ...(anonEnabled() ? ["匿名で載ります。"] : []), ...github);
+    }
+
+    function githubLink(href, text) {
+        return el("a", { class: "board-link", href }, text, el("span", { "aria-hidden": "true" }, "↗"));
+    }
+
+    function topicPanel() {
+        return writePanel("topic", {
+            heading: "困りごとを書く",
+            onPublished: openTopic,
+            notes: [
+                anonNote("ニックネーム付きなら ", githubLink(NEW_ON_GITHUB, "GitHub にログインして投稿 ")),
+                el("p", { class: "board-note" }, "GitHub のアカウント名で載り、返信が付くと通知が届きます。アカウントは ",
+                    el("a", { href: SIGN_UP_GUIDE }, "GitHub の案内（日本語）"), "から作れます。"),
+            ],
+        });
+    }
+
+    const writer = el("div");
+    root.after(writer);
+
+    function writeButton(label, panel) {
+        const button = el("button", { type: "button", class: "board-fab", "aria-haspopup": "dialog" }, icon(PENCIL_ICON), label);
+        button.addEventListener("click", panel.open);
+        return button;
+    }
+
+    function openByHash(hash, panel) {
+        if (location.hash !== hash) return;
+        history.replaceState(null, "", location.pathname + location.search);
+        panel.open();
+    }
+
+    function excerpt(issue) {
+        return cleanBody(issue.body_html, issue.html_url, false).textContent.replaceAll(IMAGE_NOTE, "").replace(/\s+/g, " ").trim();
+    }
+
+    function topicItem(issue) {
+        const href = `?n=${issue.number}`;
+        const replies = issue.comments > 0
+            ? el("p", { class: "board-meta" }, el("b", {}, `返信 ${issue.comments} 件`), `・最後の返信 ${formatDate(issue.updated_at)}`)
+            : el("p", { class: "board-meta" }, "まだ返信がありません。",
+                el("a", { class: "board-first-reply", href: `${href}#reply` }, "最初の返信を書く ", el("span", { "aria-hidden": "true" }, "→")));
+        return el("li", {}, el("h2", {}, el("a", { href }, issue.title)), el("p", { class: "board-excerpt" }, excerpt(issue)), replies);
+    }
+
+    function topicTabs(groups) {
+        const views = groups.map(({ issues, empty }) => (issues.length > 0
+            ? el("ul", { class: "board-topics" }, ...issues.map(topicItem))
+            : el("p", { class: "board-status" }, empty)));
+        const buttons = groups.map(({ label, issues }) => el("button", { type: "button" }, label, el("span", {}, String(issues.length))));
+        function select(chosen) {
+            groups.forEach((group, i) => {
+                views[i].hidden = i !== chosen;
+                if (i === chosen) buttons[i].setAttribute("aria-current", "true");
+                else buttons[i].removeAttribute("aria-current");
+            });
+        }
+        buttons.forEach((button, i) => button.addEventListener("click", () => {
+            select(i);
+            history.replaceState(null, "", location.pathname + groups[i].hash);
+        }));
+        select(Math.max(0, groups.findIndex(({ hash }) => hash && hash === location.hash)));
+        return [el("div", { class: "board-tabs", role: "group", "aria-label": "議題の絞り込み" }, ...buttons), ...views];
     }
 
     async function showList() {
+        const panel = topicPanel();
+        writer.replaceChildren(writeButton("困りごとを書く", panel), panel.dialog);
+        openByHash("#post", panel);
         root.replaceChildren(el("p", { class: "board-status" }, "読み込み中…"));
         const fetched = await get(`/issues?state=all&labels=${encodeURIComponent(LABEL)}&sort=updated&per_page=${PER_PAGE}`);
         const shown = fetched.filter(isBoardIssue);
-        const issues = shown.filter((issue) => issue.state === "open");
-        showSolved(shown.filter(isSolved));
-        const heading = el("h2", {}, "議題");
-        if (issues.length === 0) {
-            const empty = shown.length === 0 ? "まだ議題はありません。" : "いまは、解決していない議題はありません。";
-            root.replaceChildren(heading, el("p", { class: "board-status" }, empty));
-            return;
-        }
-        root.replaceChildren(heading, topicList(issues));
+        root.replaceChildren(...topicTabs([
+            { label: "答えを募集中", hash: "", issues: shown.filter((issue) => issue.state === "open"), empty: "いまは、答えを募集中の議題はありません。" },
+            { label: "解決済み", hash: SOLVED_HASH, issues: shown.filter(isSolved), empty: "解決済みの議題はまだありません。" },
+        ]));
         if (fetched.length === PER_PAGE) {
             root.append(el("p", { class: "board-status" }, "続きは ", el("a", { href: LIST_ON_GITHUB }, "GitHub"), " で読めます。"));
         }
@@ -309,7 +412,7 @@
         const meta = el("p", { class: "board-meta" },
             name === "運営" ? el("span", { class: "board-owner" }, name) : name, `・${formatDate(item.created_at)}`);
         if (title && isSolved(item)) meta.append(" ", el("span", { class: "board-solved-mark" }, "解決済み"));
-        return el("article", { class: "board-post" }, ...(title ? [el("h2", {}, title)] : []), meta,
+        return el("article", title ? { class: "board-topic" } : {}, ...(title ? [el("h1", {}, title)] : []), meta,
             cleanBody(item.body_html, item.html_url, name === "運営"));
     }
 
@@ -317,6 +420,8 @@
     const SHARE_ICON = ["M12 3v12", "M7.5 7.5 12 3l4.5 4.5",
         "M8.5 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5h-2"];
     const COPIED_ICON = ["M5 12.5 10 17.5 19 7"];
+    const PENCIL_ICON = ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"];
+    const CLOSE_ICON = ["M6 6l12 12", "M18 6 6 18"];
 
     function icon(paths) {
         const svg = document.createElementNS(SVG_NS, "svg");
@@ -362,36 +467,32 @@
         return { button, fallback };
     }
 
-    function backLink() {
-        return el("p", { class: "board-back" }, el("a", { href: "./" }, "← 議題の一覧"));
+    function backLink(solved = false) {
+        return el("p", { class: "board-back" }, el("a", { href: solved ? `./${SOLVED_HASH}` : "./" }, "← 議題の一覧"));
     }
 
     const CONTINUE_PLACEHOLDER = "例: ○○は解決したけど、△△がまだ困っている。";
 
-    function continueBox(issue) {
-        const prefix = `「${issue.title}」（${REPO}#${issue.number}）の続きです。`;
-        const details = el("details", { class: "board-continue-details" },
-            el("summary", {}, "この議題に関係する困りごとを投稿する"));
-        details.addEventListener("toggle", () => {
-            if (!details.open || details.querySelector("form")) return;
-            details.append(el("p", { class: "board-continue-of" }, `「${issue.title}」の続き`),
-                anonForm("topic", null, openTopic, { prefix, placeholder: CONTINUE_PLACEHOLDER }));
+    function continuePanel(issue) {
+        return writePanel("topic", {
+            heading: "関係する困りごとを書く",
+            lead: el("p", { class: "board-continue-of" }, `「${issue.title}」の続き`),
+            prefix: `「${issue.title}」（${REPO}#${issue.number}）の続きです。`,
+            placeholder: CONTINUE_PLACEHOLDER,
+            onPublished: openTopic,
+            notes: [anonNote()],
         });
-
-        return el("div", { class: "board-continue" },
-            el("ul", { class: "board-continue-links" },
-                el("li", {}, details),
-                el("li", {}, "この議題に関係ない ",
-                    el("a", { class: "board-link", href: "./#post" }, "困りごとを投稿する ", el("span", { "aria-hidden": "true" }, "→")))));
     }
 
-    function hideListWrite() {
-        const write = document.querySelector("[data-board-write]");
-        if (write) write.hidden = true;
+    function continueBox(panel) {
+        const button = el("button", { type: "button", class: "button", "aria-haspopup": "dialog" }, "この議題に関係する困りごとを投稿する");
+        button.addEventListener("click", panel.open);
+        return el("div", { class: "board-continue" }, el("p", {}, button),
+            el("p", {}, "この議題に関係ない ",
+                el("a", { class: "board-link", href: "./#post" }, "困りごとを投稿する ", el("span", { "aria-hidden": "true" }, "→"))));
     }
 
     async function showIssue(number) {
-        hideListWrite();
         root.replaceChildren(backLink(), el("p", { class: "board-status" }, "読み込み中…"));
 
         const replies = get(`/issues/${number}/comments?per_page=${PER_PAGE}`);
@@ -412,7 +513,7 @@
 
     function openTopic(issue) {
         history.pushState(null, "", `?n=${issue.number}`);
-        hideListWrite();
+        intro.hidden = true;
         renderIssue(issue, [], "載りました。");
         window.scrollTo(0, 0);
     }
@@ -420,63 +521,62 @@
     function renderIssue(issue, comments, notice) {
         document.title = `${issue.title}｜ハンドボール掲示板`;
         setCanonical(issue.number);
+        const solved = isSolved(issue);
         const topic = post(issue, issue.title);
         describe(topic.querySelector(".board-body").textContent);
         let count = issue.comments;
-        const heading = el("h3", { class: "board-replies-heading" }, `返信 ${count} 件`);
+        const heading = el("h2", { class: "board-replies-heading" }, `返信 ${count} 件`);
         const replies = el("ol", { class: "board-replies" }, ...comments.map((c) => el("li", {}, post(c))));
+        const added = el("p", { class: "board-status" });
         const parts = [];
         if (SHARE_BASE) {
             const share = shareLink(issue);
-            parts.push(el("div", { class: "board-nav" }, backLink(), share.button), share.fallback);
+            parts.push(el("div", { class: "board-nav" }, backLink(solved), share.button), share.fallback);
         } else {
-            parts.push(backLink());
+            parts.push(backLink(solved));
         }
         if (notice) parts.push(el("p", { class: "board-status" }, notice));
-        parts.push(topic, heading);
-        if (comments.length > 0) parts.push(replies);
+        parts.push(topic, heading, replies, added);
         const more = issue.comments > comments.length;
         if (more) {
             parts.push(el("p", { class: "board-status" }, "続きは ", el("a", { href: issue.html_url }, "GitHub"), " で読めます。"));
         }
 
         function addReply(item) {
-            if (!replies.isConnected) heading.after(replies);
             const li = el("li", {}, post(item));
             replies.append(li);
             count += 1;
             heading.textContent = `返信 ${count} 件`;
-            li.scrollIntoView({ block: "nearest" });
+            added.textContent = "載りました。";
+            li.scrollIntoView({ block: "center" });
         }
 
-        const reply = el("div", { class: "board-write" });
-        if (anonEnabled()) {
-            reply.append(el("div", { class: "board-anon" }, el("h3", {}, "匿名で返信する"),
-                anonForm("reply", issue.number, more ? null : addReply)));
+        const panel = writePanel("reply", {
+            heading: "返信する",
+            issueNumber: issue.number,
+            onPublished: more ? null : addReply,
+            notes: [anonNote("ニックネーム付きなら ", githubLink(issue.html_url, "GitHub にログインして返信 "))],
+        });
+        const writing = [writeButton("返信する", panel), panel.dialog];
+        if (anonEnabled() && solved) {
+            const next = continuePanel(issue);
+            parts.push(continueBox(next));
+            writing.push(next.dialog);
         }
-        if (anonEnabled() && isSolved(issue)) reply.append(continueBox(issue));
-        reply.append(el("div", { class: "board-github" },
-            el("h3", {}, "ニックネーム付きで返信する"),
-            el("p", { class: "board-cta" }, el("a", { class: "board-link", href: issue.html_url },
-                "GitHub にログインして返信 ", el("span", { "aria-hidden": "true" }, "↗")))));
-        parts.push(reply);
         root.replaceChildren(...parts);
+        writer.replaceChildren(...writing);
+        openByHash("#reply", panel);
     }
 
+    const intro = document.querySelector("[data-board-intro]");
     const number = Number(new URLSearchParams(location.search).get("n"));
     const viewingIssue = Number.isInteger(number) && number > 0;
     setCanonical(viewingIssue ? number : null);
-    const anon = document.querySelector("[data-board-anon]");
-    if (anon && anonEnabled() && !viewingIssue) {
-        anon.append(anonForm("topic", null, openTopic));
-        anon.hidden = false;
-    }
+    intro.hidden = viewingIssue;
     window.addEventListener("popstate", () => location.reload());
     const run = viewingIssue ? showIssue(number) : showList();
     run.catch(() => {
         if (viewingIssue) setMeta("robots", "noindex");
         showFailure();
-    }).finally(() => {
-        if (!viewingIssue && location.hash === "#post" && anon && !anon.hidden) anon.scrollIntoView();
-    });
+    }).finally(() => root.removeAttribute("aria-busy"));
 })();
