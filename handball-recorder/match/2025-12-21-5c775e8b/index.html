@@ -25,6 +25,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../../images/icon-180.png">
 <link rel="stylesheet" href="../../../style.css">
 <link rel="stylesheet" href="../../demo/demo.css">
+<link rel="modulepreload" href="../../demo/demo.js">
+<link rel="modulepreload" href="../../demo/wasm/handball_toolkit_wasm.js">
+<link rel="preload" href="../../demo/wasm/handball_toolkit_wasm_bg.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="preload" href="https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main/matches/2025-12-21-5c775e8b.json" as="fetch" crossorigin>
 </head>
 <body class="demo-page">
 <header class="site">
@@ -48,14 +52,21 @@
     </nav>
 </div>
 <main data-demo data-match="2025-12-21-5c775e8b" data-demo-base="../..">
-    <div data-demo-heading></div>
+    <div data-demo-heading>
+        <div class="demo-card match-heading">
+            <p class="match-date">2025年12月21日</p>
+            <h1 class="match-score"><span>豊田合成ブルーファルコン</span> <span class="match-points">41 - 31</span> <span>ZEEKSTAR TOKYO</span></h1>
+        </div>
+    </div>
 
-    <div class="demo-video-wrap" data-demo-video-wrap hidden>
+    <div class="demo-video-wrap" data-demo-video-wrap>
         <div data-demo-video-mount></div>
     </div>
 
-    <div class="demo-status" data-demo-status>読み込み中…</div>
-    <div data-demo-result></div>
+    <div data-demo-result aria-busy="true">
+        <h2 class="section-label"><span>得点シーン</span></h2>
+        <div class="demo-card timeline-card demo-wait"><div class="demo-status" data-demo-status>読み込み中…</div></div>
+    </div>
 
     <section class="demo-pitch">
         <h2><span class="phrase">アプリでもっと便利な</span><span class="phrase">機能を使おう</span></h2>

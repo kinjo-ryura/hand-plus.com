@@ -55,7 +55,7 @@ let els = null;
 async function fetchText(url) {
     let res;
     try {
-        res = await fetch(url, { cache: 'no-cache' });
+        res = await fetch(url);
     } catch (_) {
         throw new FetchError(url, null);
     }
@@ -87,10 +87,27 @@ function setStatus(text) {
     els.status.style.display = text ? '' : 'none';
 }
 
+let hasOwnHeading = false;
+
+function useOwnHeading({ source, slug }) {
+    if (!els.heading || !els.heading.querySelector('h1')) return false;
+    if (els.heading.hasAttribute('aria-busy') && (source !== MATCH || slug !== DEFAULT_SLUG)) return false;
+    els.heading.removeAttribute('aria-busy');
+    return true;
+}
+
+function setHeading(...nodes) {
+    if (!els.heading) return;
+    els.heading.replaceChildren(...nodes);
+    els.heading.removeAttribute('aria-busy');
+}
+
 function showError(err) {
     const { message, detail } = describeError(err);
-    if (els.heading) els.heading.innerHTML = '';
+    if (!hasOwnHeading) setHeading();
     els.result.innerHTML = '';
+    els.result.removeAttribute('aria-busy');
+    els.videoWrap.hidden = true;
     hideAppOpen();
     setStatus('');
     const box = document.createElement('div');
@@ -489,14 +506,13 @@ function hasFullShotRecords(home, away) {
 function renderTeamTable(view) {
     const h = view.summary.homeTeam;
     const a = view.summary.awayTeam;
-    const rows = [['得点', String(h.goals), String(a.goals)]];
-    if (hasFullShotRecords(h, a)) {
-        rows.push(
-            ['シュートミス', String(h.shotMisses), String(a.shotMisses)],
-            ['シュート数', String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
-            ['成功率', rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
-        );
-    }
+    if (!hasFullShotRecords(h, a)) return null;
+    const rows = [
+        ['得点', String(h.goals), String(a.goals)],
+        ['シュートミス', String(h.shotMisses), String(a.shotMisses)],
+        ['シュート数', String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
+        ['成功率', rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
+    ];
     const table = el('table', 'stat-table');
     const thead = el('thead');
     const htr = el('tr');
@@ -519,11 +535,18 @@ function formatDate(iso) {
     return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
 }
 
-function renderHighlightHeading(view) {
-    if (!els.heading) return;
-    els.heading.appendChild(el('h1', 'demo-title', view.match.title));
+function matchHeading(view) {
+    const score = view.summary.homeTeam.goals + ' - ' + view.summary.awayTeam.goals;
+    const h1 = el('h1', 'match-score');
+    h1.append(el('span', null, view.homeTeam.name), ' ', el('span', 'match-points', score), ' ', el('span', null, view.awayTeam.name));
+    const box = el('div', 'demo-card match-heading');
+    box.append(el('p', 'match-date', formatDate(view.match.date)), h1);
+    return [box];
+}
+
+function highlightHeading(view) {
     const parts = [view.homeTeam.name + ' vs ' + view.awayTeam.name, formatDate(view.match.date)].filter(Boolean);
-    els.heading.appendChild(el('p', 'demo-subtitle', parts.join('・')));
+    return [el('h1', 'demo-title', view.match.title), el('p', 'demo-subtitle', parts.join('・'))];
 }
 
 export function render(view, kind) {
@@ -531,11 +554,9 @@ export function render(view, kind) {
     const playersById = new Map(view.players.map((p) => [p.id, p]));
     stopPlayAll();
     sceneRowsByFactId.clear();
-    if (els.heading) els.heading.innerHTML = '';
+    if (!hasOwnHeading) setHeading(...(isHighlight ? highlightHeading(view) : matchHeading(view)));
     els.result.innerHTML = '';
     const frag = document.createDocumentFragment();
-
-    if (isHighlight) renderHighlightHeading(view);
 
     playAll.clips = isHighlight && !isMinimal() ? buildClips(view) : [];
     playAll.state = 'idle';
@@ -565,6 +586,7 @@ export function render(view, kind) {
     }
 
     els.result.appendChild(frag);
+    els.result.removeAttribute('aria-busy');
     setStatus('');
 }
 
@@ -641,23 +663,20 @@ async function collectionCard(source, title, describe, videoOnly) {
 }
 
 async function showCollections(source, message, videoOnly) {
-    if (els.heading) els.heading.innerHTML = '';
-    els.result.innerHTML = '';
+    const prefix = videoOnly ? '' : '配信中の';
+    const cards = await Promise.all([
+        collectionCard(MATCH, prefix + '試合', (m) => m.displayName + '（' + m.homeScore + '–' + m.awayScore + '）', videoOnly),
+        collectionCard(HIGHLIGHT, prefix + 'ハイライト', (h) => h.displayName + '（' + h.homeTeamName + ' vs ' + h.awayTeamName + '・' + formatDate(h.date) + '）', videoOnly),
+    ]);
+    if (source === HIGHLIGHT) cards.reverse();
+    if (message) cards.unshift(el('div', 'demo-error', message));
+
+    setHeading();
     els.videoWrap.hidden = true;
     hideAppOpen();
     setStatus('');
-    if (message) els.result.appendChild(el('div', 'demo-error', message));
-
-    const prefix = videoOnly ? '' : '配信中の';
-    const cards = [
-        () => collectionCard(MATCH, prefix + '試合', (m) => m.displayName + '（' + m.homeScore + '–' + m.awayScore + '）', videoOnly),
-        () => collectionCard(HIGHLIGHT, prefix + 'ハイライト', (h) => h.displayName + '（' + h.homeTeamName + ' vs ' + h.awayTeamName + '・' + formatDate(h.date) + '）', videoOnly),
-    ];
-    if (source === HIGHLIGHT) cards.reverse();
-    for (const build of cards) {
-        const c = await build();
-        if (c) els.result.appendChild(c);
-    }
+    els.result.replaceChildren(...cards.filter(Boolean));
+    els.result.removeAttribute('aria-busy');
 }
 
 async function showNotFound(source) {
@@ -687,8 +706,11 @@ async function loadTarget(target) {
         await showNotFound(source);
         return;
     }
-    setStatus(source === HIGHLIGHT ? 'ハイライトを読み込み中…' : '試合データを読み込み中…');
-    els.result.innerHTML = '';
+    hasOwnHeading = useOwnHeading(target);
+
+    const core = init();
+    core.catch(() => {});
+    if (hasOwnHeading && !els.videoWrap.hidden) loadYouTubeApi();
 
     let json;
     try {
@@ -704,6 +726,7 @@ async function loadTarget(target) {
 
     let view;
     try {
+        await core;
         const count = requiredIdCount(json);
         const ids = Array.from({ length: count }, () => crypto.randomUUID());
         view = JSON.parse(buildMatchView(slug, json, ids));
@@ -739,14 +762,6 @@ export async function mount(rootEl) {
         appOpen: rootEl.querySelector('[data-demo-app-open]'),
         appOpenNote: rootEl.querySelector('[data-demo-app-open-note]'),
     };
-
-    setStatus('WebAssembly を初期化中…');
-    try {
-        await init();
-    } catch (err) {
-        showError(err);
-        return;
-    }
 
     els.result.addEventListener('click', onResultClick);
     if (els.appOpen) {

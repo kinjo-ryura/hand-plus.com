@@ -259,10 +259,12 @@ async function start() {
         if (!res.ok) throw new Error(`players.json ${res.status}`);
         prepared = prepare(await res.json(), new Date());
     } catch {
+        root.removeAttribute("aria-busy");
         root.replaceChildren(el("p", { class: "finder-note" }, "いまは選手のデータを読み込めませんでした。少し時間をおいて開き直してください。"));
         return;
     }
     render();
+    root.removeAttribute("aria-busy");
 }
 
 if (root) start();
