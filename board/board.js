@@ -5,7 +5,7 @@
 //   開いたときに読めば、GitHub で書かれたものが次に開いた時点で載る
 // - **議題は Worker（data-board-read）から読み、読めなければ GitHub の API から直接読む**（handball-project#622）。
 //   Google がページを描くとき、GitHub の API からは読めず（2026-10-18 のリッチリザルト テスト）、議題が検索に載らなかった。
-//   Worker は App の token で読んで 60 秒ためる。返事は GitHub のものそのままなので、どちらから読んでも同じ部品で描く。
+//   Worker は App の token で読む。返事は GitHub のものそのままなので、どちらから読んでも同じ部品で描く。
 //   直接読むときは、ログインなしの API は IP ごとに 1 時間 60 回まで（一覧は 1 回、議題は 2 回〈本文と返信〉）。
 //   どちらでも読めないときは GitHub の一覧へ案内する
 // - **検索に載せる形**（handball-project#622）: canonical は HTML に書かず、ここで議題ごとの URL（?n=<番号>）を入れる。
@@ -21,7 +21,7 @@
 //   （data-board-post）で、内容を確かめてから GitHub App の名前で載る。
 //   data-board-sitekey か data-board-post が空のうちはフォームを出さない
 // - **匿名の投稿が載ったら、送った人の画面にはその場で出す**（handball-project#616）。Worker が載せたものを
-//   GitHub から読むときと同じ形で返すので、読み直さない（読み直すと 60 秒のキャッシュで古いものが返りうる）。
+//   GitHub から読むときと同じ形で返すので、読み直さない（読み直すと 1 分ほど前のものが返りうる）。
 //   返信は並びの最後に足し、議題はその議題のページへ移る。中身が返らない（古い Worker）ときは開くリンクを出す
 // - **GitHub App（bot）の投稿は、書いた人を「匿名」と出す。** github.com では名前の後ろに [bot] が付き、
 //   本文の最後に注記（NOTE）が付くが、ページでは注記を消して見せる
@@ -487,6 +487,8 @@
         hideListWrite();
         root.replaceChildren(backLink(), el("p", { class: "board-status" }, "読み込み中…"));
 
+        const replies = get(`/issues/${number}/comments?per_page=${PER_PAGE}`);
+        replies.catch(() => {});
         let issue = null;
         try {
             issue = await get(`/issues/${number}`);
@@ -498,8 +500,7 @@
             root.replaceChildren(backLink(), el("p", { class: "board-status" }, "この議題は見つかりませんでした。"));
             return;
         }
-        const comments = issue.comments > 0 ? await get(`/issues/${number}/comments?per_page=${PER_PAGE}`) : [];
-        renderIssue(issue, comments);
+        renderIssue(issue, issue.comments > 0 ? await replies : []);
     }
 
     // 匿名の議題が載ったら、その議題のページへ移る（handball-project#616）。Worker が返した中身で描き、GitHub を
