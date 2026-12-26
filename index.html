@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="images/icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="top-page">
 <header class="site">
     <div class="inner">
         <a class="site-logo" href="./"><img class="header-icon" src="images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
@@ -30,59 +30,73 @@
     </div>
 </header>
 <main>
-    <h1>ハンドプラス</h1>
-    <p>データの力で、ハンドボールを今よりもっと楽しめる世界を目指しています。</p>
-    <p>ロゴの「<span class="wordmark">h++</span>」にある「<span class="wordmark">++</span>」は、プログラミングで「1 増やす」を意味しており、ハンドボールを一歩前進させるという願いを込めています。</p>
+    <h1><span class="phrase">データの力で、</span><span class="phrase">ハンドボールを</span><span class="phrase">今よりもっと楽しめる</span><span class="phrase">世界を目指しています。</span></h1>
 
-    <ul class="app-list" id="apps">
-        <li>
-            <a class="app-list-icon-link" href="handball-recorder/" aria-hidden="true" tabindex="-1"><img class="app-list-icon" src="handball-recorder/images/icon-180.png" alt="" width="64" height="64"></a>
-            <div class="app-list-body">
-                <a href="handball-recorder/">ハンド記録（HandballRecorder）</a>
-                <p>試合中の記録から、試合後のサマリ・スタッツまで。</p>
-                <p class="app-list-cta">
-                    <a class="app-store-badge" href="https://apps.apple.com/jp/app/id6762165079"><img src="images/app-store-badge-ja.svg" alt="App Store からダウンロード" width="152" height="56"></a>
-                </p>
-                <p><a href="handball-recorder/demo/">アプリなしで試す</a></p>
-                <div class="links">
-                    <a href="handball-recorder/privacy/">プライバシーポリシー</a>
-                    <a href="handball-recorder/support/">サポート</a>
-                </div>
-            </div>
-        </li>
-        <li>
-            <img class="app-list-icon" src="images/shot-analysis-icon.png" alt="" width="64" height="64">
-            <div class="app-list-body">
-                <span class="app-list-name">シュート改善 <span class="wip">開発中</span></span>
-                <p>iPhone だけで、AR でシュートフォームを分析する。</p>
-                <div class="links">
-                    <a href="handball-form-analyzer/privacy/">プライバシーポリシー</a>
-                    <a href="handball-form-analyzer/support/">サポート</a>
-                </div>
-            </div>
-        </li>
-    </ul>
-
-    <h2>ハンドボール掲示板</h2>
-    <p>ハンドボールの困りごとや聞いてみたいこと、何でも書ける場所です。運営がアプリやツールで解決していきます。<a href="board/">掲示板を見る</a></p>
-
-    <section class="answer-pages" id="tools">
-        <h3>掲示板の質問に答えて作ったページ</h3>
-        <ul class="board-list">
+    <section class="top-section" id="tools">
+        <h2>ツール</h2>
+        <p>登録なしで使えます。</p>
+        <ul class="top-tools">
             <li>
-                <a href="find-your-player/">推しの選手を見つける</a>
-                <p class="board-meta">いくつかの質問に答えると、リーグH の選手を 3 人紹介します。</p>
+                <img src="images/tool-where-to-shoot.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="where-to-shoot/">ゴールが広く見えるのはどこ？</a></h3>
+                    <p>シューターを動かすと、ゴールの見え方と決定率が変わります。</p>
+                    <p class="top-tool-origin">掲示板の議題「ルールを知らなくても、試合を楽しめる？」から</p>
+                </div>
             </li>
             <li>
-                <a href="where-to-shoot/">ゴールが広く見えるのはどこ？</a>
-                <p class="board-meta">打つ場所でゴールの見え方が変わります。攻める側と守る側が何を狙っているかが分かる見方を 1 つ。</p>
+                <img src="images/tool-find-your-player.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="find-your-player/">推しの選手を見つける</a></h3>
+                    <p>5 つの質問に答えると、リーグH の選手を 3 人紹介します。</p>
+                    <p class="top-tool-origin">掲示板の議題「推しがいない」から</p>
+                </div>
             </li>
             <li>
-                <a href="kirinuki/">切り抜きの時間を調べる</a>
-                <p class="board-meta">日本選手権の配信から、切り抜く得点の場面の時間を出します。チームや試合から選ぶか、AI アシスタントに相談して選べます。</p>
+                <img src="images/tool-kirinuki.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="kirinuki/">切り抜きの時間を調べる</a></h3>
+                    <p>日本選手権の配信から、切り抜く得点の場面の時間を出します。</p>
+                    <p class="top-tool-origin">掲示板の議題「日本選手権の切り抜き」から</p>
+                </div>
             </li>
         </ul>
     </section>
+
+    <section class="top-section top-columns">
+        <h2>ハンドボール掲示板</h2>
+        <div>
+            <p>ハンドボールの困りごとや聞いてみたいこと、何でも書ける場所です。運営がアプリやツールで解決していきます。</p>
+            <ul class="top-topics" id="topics" data-board-read="https://board-api.hand-plus.com" data-board-label="議題" aria-busy="true"></ul>
+            <p><a href="board/">掲示板を見る</a></p>
+        </div>
+    </section>
+
+    <section class="top-section top-columns" id="apps">
+        <h2>アプリ</h2>
+        <ul class="top-apps">
+            <li>
+                <a class="top-app-icon-link" href="handball-recorder/" aria-hidden="true" tabindex="-1"><img src="handball-recorder/images/icon-180.png" alt="" width="64" height="64"></a>
+                <div>
+                    <h3><a href="handball-recorder/">ハンド記録</a></h3>
+                    <p>試合中の記録から、試合後のサマリ・スタッツまで。</p>
+                    <a class="app-store-badge" href="https://apps.apple.com/jp/app/id6762165079"><img src="images/app-store-badge-ja.svg" alt="App Store からダウンロード" width="152" height="56"></a>
+                    <p><a href="handball-recorder/demo/">アプリなしで試す</a></p>
+                    <p class="top-app-links"><a href="handball-recorder/privacy/">プライバシーポリシー</a><a href="handball-recorder/support/">サポート</a></p>
+                </div>
+            </li>
+            <li>
+                <img src="images/shot-analysis-icon.png" alt="" width="64" height="64">
+                <div>
+                    <h3>シュート改善 <span class="wip">開発中</span></h3>
+                    <p>iPhone だけで、AR でシュートフォームを分析する。</p>
+                    <p class="top-app-links"><a href="handball-form-analyzer/privacy/">プライバシーポリシー</a><a href="handball-form-analyzer/support/">サポート</a></p>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <p class="top-logo">ハンドプラスのロゴ「<span class="wordmark">h++</span>」の「<span class="wordmark">++</span>」は、プログラミングで「1 増やす」を意味します。ハンドボールを一歩前進させるという願いを込めています。</p>
 </main>
 <footer class="site">
     <p>
@@ -92,6 +106,7 @@
     </p>
     <p>&copy; ハンドプラス</p>
 </footer>
+<script src="top.js" defer></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
 </html>
