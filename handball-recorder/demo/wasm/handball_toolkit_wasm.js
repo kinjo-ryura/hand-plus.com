@@ -1,15 +1,3 @@
-/* @ts-self-types="./handball_toolkit_wasm.d.ts" */
-
-/**
- * 配信 JSON → `MatchView` の JSON 文字列。JS 側は `JSON.parse` で受ける。
- *
- * 戻り値を JsValue ではなく文字列にしているのは、境界を 1 回の serialize に閉じて
- * serde-wasm-bindgen 依存を持たないため（粗粒度バッチ 1 往復 — 設計不変条件 4）。
- * @param {string} slug
- * @param {string} json
- * @param {string[]} new_ids
- * @returns {string}
- */
 export function buildMatchView(slug, json, new_ids) {
     let deferred5_0;
     let deferred5_1;
@@ -35,11 +23,6 @@ export function buildMatchView(slug, json, new_ids) {
     }
 }
 
-/**
- * `buildMatchView` へ渡す ID の必要数。JS はこの数だけ `crypto.randomUUID()` を生成する。
- * @param {string} json
- * @returns {number}
- */
 export function requiredIdCount(json) {
     const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
     const len0 = WASM_VECTOR_LEN;
@@ -50,11 +33,6 @@ export function requiredIdCount(json) {
     return ret[0] >>> 0;
 }
 
-/**
- * ツールキットのバージョン文字列。疎通確認の最小関数。
- * workspace で version を共有しているのでコア crate と同値。
- * @returns {string}
- */
 export function toolkitVersion() {
     let deferred1_0;
     let deferred1_1;

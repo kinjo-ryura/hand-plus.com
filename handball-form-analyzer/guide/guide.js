@@ -1,8 +1,3 @@
-/* 撮り方ガイドの手順のスクショを横にめくる帯（.screens）。ハンド記録の LP（handball-recorder/lp.js）の
-   カルーセルと同じ動きを、この 1 枚のために写したもの。lp.js はハンド記録の LP 専用の処理（層の開閉・デモの読み込み）
-   と同じファイルにあり、アプリをまたいで読むと片方の変更がもう片方を壊すので、共有しない。
-   CSP（script-src に 'unsafe-inline' を書かない）のため、インラインではなくファイルで置く。
-   **JS が無い / 落ちた場合も横にスクロールしてめくれる**（点の表示と、端のスクショを縮める動きが無くなるだけ）。 */
 document.querySelectorAll('.screens').forEach(function(screen) {
     var track = screen.querySelector('.screens-track');
     var dots = screen.querySelector('.screens-dots');

@@ -13,12 +13,6 @@
 <meta property="og:description" content="2026年10月24日のゴールデンウルヴス福岡 vs 安芸高田わくながハンドボールクラブ（19–20）。得点のタイムラインとチーム別スタッツを見られます（動画はありません）。">
 <meta property="og:image" content="https://hand-plus.com/handball-recorder/match/2026-10-24-goldenwolves-vs-wakunaga/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<!-- App Card（#257）。X にカスタムスキームを直接教え、**カードのタップでアプリを開かせる**。
-     アプリ内ブラウザに入ってからページ内の「アプリで開く」を押しても X はスキームを渡さない
-     ので、ページ側に置ける手はこれしかない。`summary_large_image` と併記しているのは
-     OG 画像カード（得点者名・得点王・成功率入り）を残すため — YouTube も `player` と
-     併記している。**未導入の読者は App Store へ送られる**（web デモに来なくなる）ため、
-     効果と引き換えの損得は実測して判断すること。 -->
 <meta name="twitter:app:country" content="JP">
 <meta name="twitter:app:name:iphone" content="ハンド記録">
 <meta name="twitter:app:id:iphone" content="6762165079">
@@ -41,10 +35,6 @@
         </nav>
     </div>
 </header>
-<!-- このファイルは tools/generate-match-pages/generate.py が生成する。直接編集しない。
-     対象はクエリではなくルート要素の data 属性で渡す（#241 の仕組み。クエリより優先）。
-     data-demo-base は「見つかりません」の一覧が張るリンクの基準（このページから
-     handball-recorder/ までの相対パス）。 -->
 <main data-demo data-match="2026-10-24-goldenwolves-vs-wakunaga" data-demo-base="../..">
     <div data-demo-heading></div>
 
@@ -63,17 +53,9 @@
             <li>集計した<strong>スタッツ</strong>をワンタップで<strong>共有</strong></li>
         </ul>
         <p class="demo-cta">
-            <!-- アプリを入れている読者向け（#230）。href と表示は demo.js が対象から決める
-                 （`data-demo-app-open`）。既定で hidden なのは、対象が決まらない `?list` /
-                 「見つかりません」/ 読み込み失敗では出さないため。押しても何も起きない
-                 ボタンを見せないことが目的なので、**この hidden を外さないこと**。 -->
             <a class="app-store secondary" data-demo-app-open hidden>アプリで開く</a>
             <a class="app-store" href="https://apps.apple.com/jp/app/id6762165079">App Store でインストール</a>
         </p>
-        <!-- 押してもアプリへ移らなかったときだけ demo.js が出す（#257）。X のアプリ内ブラウザは
-             カスタムスキームを渡さないが、UA では素の Safari と区別できないので
-             **経路ではなく結果で判定する**（押下から 1.2 秒で画面が離れたかを見る）。
-             **この hidden を外さないこと** — 常時出すと、正しく開ける読者にも失敗を予告する。 -->
         <p class="demo-cta-note" data-demo-app-open-note hidden>アプリが開きませんでした。X のアプリ内ブラウザからは開けないため、ブラウザで開き直すと開けます。まだ入れていない方は上の App Store からどうぞ。</p>
     </section>
 </main>
@@ -94,13 +76,6 @@
     <p>&copy; ハンドプラス</p>
 </footer>
 <script type="module" src="../../demo/mount.js"></script>
-<!-- Cloudflare Web Analytics（#252）。**この token は秘密ではない** — 公開ページに埋まる
-     前提のもので、ページのソースを見れば誰でも読める（API token とは別物）。
-     cookie / localStorage を使わず、URL の query string・hash・認証情報はビーコンが
-     送信前に落とす（`cleanLocation`）。**その代償として `?list` のようなクエリは区別できない**
-     ので、一覧は `demo/list/` の実パスに移してある。
-     手書き 6 枚（トップ / LP / demo / demo/list / privacy / support）にも同じものが入っており、
-     **片方だけ直すと計測に穴が開く**。`--check` が全ページに入っているかを検査する。 -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
 </html>

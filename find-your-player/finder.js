@@ -1,19 +1,8 @@
-// 推しを見つけるページの画面（handball-project#614）。1 問 1 画面で聞き、答えから 3 人を選んで見せる。
-// 選び方は pick.js。選手のデータは隣の players.json を開いたときに読む。
-//
-// - **聞くのは「どんなプレーや選手に惹かれるか」。** 最初に経験を聞き、見たこと・したことのある人には
-//   ハンドボールの言葉で、どちらも無い人には日常の言葉で聞く
-// - **写真は載せない。** 公式の選手ページへのリンクで、写真と成績はそちらで見る
-// - **結果を見た数と、選手ページ・試合日程のリンクを押した数を数える。** 送り先は掲示板の Worker
-//   （data-finder-events）。送るのは何を見た・押したかと選手の番号だけで、答えも見た人を識別する情報も送らない
-// - 前の問いに戻れる。答え直しても、送ったのは結果を見たときだけ
 import { POSITIONS, PREFECTURES, choose, commonPoints, highlight, prepare } from "./pick.js";
 
 const root = document.getElementById("finder");
 
 const EVENTS = root?.dataset.finderEvents ? `${root.dataset.finderEvents}/find-your-player` : null;
-
-// ── 質問 ────────────────────────────────────────────────────
 
 const QUESTIONS = {
     experience: {
@@ -24,7 +13,6 @@ const QUESTIONS = {
             ["none", "どちらもない"],
         ],
     },
-    // どちらもない人には、プレーの型を日常の言葉で聞く
     stylePlain: {
         key: "style",
         title: "見ていて気持ちいいのは？",
@@ -73,15 +61,12 @@ const QUESTIONS = {
     },
 };
 
-// 答えた分から、次に聞く問いの並びを決める（会場の人だけ県を、プレーしたことのある人だけ自分のことを聞く）
 function steps(answers) {
     const list = ["experience", answers.experience === "none" ? "stylePlain" : "style", "cheer", "gender", "watch"];
     if (answers.watch === "venue") list.push("prefecture");
     if (answers.experience === "played") list.push("self");
     return list;
 }
-
-// ── 小さな部品 ──────────────────────────────────────────────
 
 function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -100,24 +85,18 @@ function select(name, label, choices) {
         el("select", { name }, ...choices.map(([value, text]) => el("option", { value }, text))));
 }
 
-// 結果を見た・リンクを押したことを数える。ページを離れても届くよう sendBeacon で送る（text/plain なので事前確認が要らない）
 function count(kind, players) {
     if (!EVENTS || !navigator.sendBeacon) return;
     try {
         navigator.sendBeacon(EVENTS, new Blob([JSON.stringify({ kind, players })], { type: "text/plain" }));
     } catch {
-        // 数えられなくても、ページは今までどおり使える
     }
 }
-
-// ── 画面 ────────────────────────────────────────────────────
 
 let prepared = null;
 let answers = {};
 let at = 0;
-// 「ほかの 3 人」で、同じ答えのまま見せた選手を続けて出さない
 let shown = new Set();
-// 開いた直後は見出しへ移らない（ページの頭の説明を読ませる）。答え始めてからは、新しい問いの見出しへ移る
 let answering = false;
 
 function show(...children) {
@@ -128,7 +107,6 @@ function show(...children) {
         heading.setAttribute("tabindex", "-1");
         heading.focus({ preventScroll: true });
     }
-    // スマホでは選択肢の下のほうを押すので、次の問いの頭が画面の上に隠れる
     if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: "start" });
 }
 
@@ -136,7 +114,6 @@ function progress(list) {
     return el("p", { class: "finder-progress" }, `${at + 1} / ${list.length}`);
 }
 
-// 最初の問いでは何も描かない（append は null を文字の「null」にするので、空の文字列を返す）
 function back() {
     if (at === 0) return "";
     return el("p", { class: "finder-back" },
@@ -146,7 +123,6 @@ function back() {
 function answer(key, value) {
     answering = true;
     answers[key] = value;
-    // 経験や見方を変えたら、その先で聞く問いが変わる。もう聞かない問いの答えは捨てる
     const list = steps(answers);
     if (!list.includes("prefecture")) delete answers.prefecture;
     if (!list.includes("self")) {
@@ -248,7 +224,6 @@ function card(pick) {
 
 function result() {
     let picks = choose(prepared, answers, { exclude: shown });
-    // 当てはまる選手を見せ尽くしたら、今の 3 人だけを外して回し直す
     if (shown.size > 0 && picks.some((pick) => !pick.style)) {
         const last = [...shown].slice(-3);
         shown = new Set(last);

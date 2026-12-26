@@ -11,12 +11,6 @@
     --accent-mid: #ecc9f4;
     --accent-shadow: rgba(168, 39, 186, 0.28);
     --accent-shadow-strong: rgba(138, 31, 156, 0.34);
-    /* 傘（ハンドプラス）自身のブランド色。琥珀 #F59E0B は brand-mark.svg の書き出し色で、
-       両アプリのアイコンの五角形にも使われている「共通の色」。--accent（紫）はハンド記録
-       固有の色なので、傘の面（トップページ）には使わない — アプリが増えたとき 1 つ目の
-       アプリが特別扱いされるため（README「傘とアプリは資産を分けている」と同じ理由）。
-       値は scripts/generate-brand-icon.sh の COLOR と**意図的な二重管理**。片方を変えたら
-       もう片方も変えること。 */
     --brand: #F59E0B;
     --brand-shadow: rgba(245, 158, 11, 0.30);
     --brand-soft: rgba(245, 158, 11, 0.18);
@@ -69,10 +63,6 @@ header.site a {
     letter-spacing: 0.01em;
 }
 
-/* ワードマーク。マークと並べるときは「ハンドプラス」ではなく h++ と書く
-   （カタカナ表記はマークを伴わないフッター・h1・title に残す）。
-   等幅にするのは `++` が C++ 由来の記号だから — プロポーショナルだと字間が
-   詰まって 1 つの記号に見えなくなる。 */
 .wordmark {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     letter-spacing: 0.04em;
@@ -139,8 +129,6 @@ footer.site {
     transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-/* アイコンをリンクにすると <a> が flex アイテムになるので、縮まない指定はこちらへ移す
-   （.app-list-icon の flex-shrink はアイテムでなくなった img に効かない）。 */
 .app-list-icon-link {
     display: block;
     line-height: 0;
@@ -150,10 +138,6 @@ footer.site {
 .app-list-icon {
     width: 64px;
     height: 64px;
-    /* アイコン画像は Icon Composer が角丸を焼き込んで書き出すため、ここでは丸めない
-       （CSS で重ねると二重に丸まって隅が欠ける）。
-       影も box-shadow だと要素の矩形（四角）に付き、透過の角の外側に四角い影が出る。
-       drop-shadow は画像のアルファに沿うので角丸のまま影が落ちる（.app-icon と同じ）。 */
     flex-shrink: 0;
     filter: drop-shadow(0 4px 12px var(--brand-shadow));
 }
@@ -171,22 +155,17 @@ footer.site {
     border-color: var(--brand);
 }
 
-/* 公開済みアプリの名前はリンク色にする。地の色 + 下線なしだと、下の .app-list-name
-   （リンクにできない未公開アプリ）と見分けが付かず、押せるかどうかが分からない。 */
 .app-list li a {
     text-decoration: none;
     color: var(--link);
     font-weight: 700;
 }
 
-/* 未公開アプリの行はリンクにできない。上のリンク色と対にして、地の色のままにすることで
-   「押せない」を見た目で示す。 */
 .app-list-name {
     font-weight: 700;
     color: var(--text);
 }
 
-/* 「開発中」は名前ではなく状態なので、小さくして地の色に落とす。 */
 .app-list-name .wip {
     font-weight: normal;
     font-size: 13px;
@@ -198,10 +177,6 @@ footer.site {
     vertical-align: 1px;
 }
 
-/* カード内の導線。LP と同じ .app-store を流用し、カードに収まるよう小さくする。
-   色指定を上書きしているのは詳細度の都合 — 上の `.app-list li a`（0-1-2）が
-   `a.app-store`（0-1-1）に勝つため、そのままだとボタンの白文字が青くなる。
-   影を消すのは、傘の面にハンド記録固有の紫を落とさないため（--brand の判断と同じ）。 */
 .app-list-cta {
     display: flex;
     flex-wrap: wrap;
@@ -216,9 +191,6 @@ footer.site {
     box-shadow: none;
 }
 
-/* 傘の面ではアウトラインの紫も使えない（上と同じ「傘に --accent を落とさない」判断）。
-   枠は --brand、文字は地の色に落とす。詳細度 0-2-2 で `a.app-store.secondary`（0-2-1）に勝つ。
-   padding が上より 2px 小さいのは border 2px を足して外寸を揃えるため。 */
 .app-list li a.app-store.secondary {
     color: var(--text);
     border-color: var(--brand);
@@ -261,13 +233,6 @@ footer.site {
     letter-spacing: 0.01em;
 }
 
-/* ヒーローの説明はこの 1 行だけ。タグラインとリード文に分けていた頃は
-   「ハンドボール」「振り返る」が両方に出て重複していた（#241）。
-   **下余白は持たせない。** 底の余白は .hero の padding-bottom（40px）だけで作る。
-   padding が上 48・下 40 と下をやや詰めてあるのは、アイコン → 見出し → 1 行という
-   重心が上にある積み方に合わせた設計で、ここで足すとそれを打ち消す。
-   （消したリード文の 28px を一度引き継いだが、当時はその上にタグラインという行が
-   もう 1 本あった。行を減らして底だけ据え置いたので下に偏っていた。） */
 .hero .tagline {
     font-size: 1.1rem;
     font-weight: 700;
@@ -276,31 +241,16 @@ footer.site {
     max-width: 520px;
 }
 
-/* 2 つの塊を inline-block にして、**折り返しをその境目（文の切れ目）だけに起こす**。
-   日本語は既定でどこでも改行できるので、素のままだと語の途中で割れる（どこで切れるかは
-   フォントによって変わるため、環境ごとに違う崩れ方をする）。
-   固定の <br> にしないのは、1 行に収まる幅でも 2 行に割ってしまうため。
-   `text-wrap: balance` も試したが、あくまでヒントで破断位置は変わらなかった。
-   実測: 後半の塊が 246px。本文幅は端末幅 - 88px なので、iPhone 375 で 41px、
-   390 で 56px の余裕がある（実機のフォント差を吸収できる幅）。430px 以上で 1 行。 */
 .hero .tagline span {
     display: inline-block;
 }
 
-/* 層のアコーディオン。LP に来る読者は「チームで記録する人」と「見て楽しみたい人」に
-   割れ、必要な説明も入口も違う。畳んだのは、どちらが自分かを見出しだけで判断でき、
-   関係ない側を読まずに済むため（#241）。
-   中に .feature（bg-soft の角丸ボックス）を並べるので、層自体は枠だけで背景を持たない。
-   番号（.feature の counter）は層ごとに振り直す — 通しにするとファン側の唯一の項目が
-   ④ になり、層をまたいだ 1 本の手順に見える。 */
 .layer {
     margin: 12px 0 0;
     scroll-margin-top: 16px;
     counter-reset: feature;
     border: 1px solid var(--border);
     border-radius: 16px;
-    /* 角丸の内側に summary の背景を収める。これが無いと開いたとき見出しの背景が
-       角からはみ出す。 */
     overflow: hidden;
     transition: border-color 0.15s ease;
 }
@@ -309,9 +259,6 @@ footer.site {
     border-color: var(--accent-mid);
 }
 
-/* 枠は .layer（パネル全体）が持ち、summary は背景と区切り線だけを担う。summary 側に
-   枠を置くと、開いたとき中身が枠の外に流れ出て「パネルが開いた」ように見えない。
-   既定のマーカー（三角）は消し、右端の +/− だけで開閉を示す。 */
 .layer > summary {
     display: flex;
     align-items: center;
@@ -325,19 +272,14 @@ footer.site {
     transition: background 0.15s ease;
 }
 
-/* list-style: none だけでは Safari に効かないので、こちらも要る。 */
 .layer > summary::-webkit-details-marker {
     display: none;
 }
 
-/* 見出しは 1 つの flex アイテムにまとめる。summary が flex なので、包まずに置くと
-   名前と補足が横に並んでしまう。 */
 .layer-name {
     min-width: 0;
 }
 
-/* 層を選ばせる 1 行。**層より軽く出す** — 太い見出しにすると、選ばせたい層の方が
-   従に見えて主従が逆転する。 */
 .layer-prompt {
     margin: 28px 0 10px;
     text-align: center;
@@ -349,8 +291,6 @@ footer.site {
     background: var(--accent-soft);
 }
 
-/* 幅を固定して中央寄せするのは、+ と − で字幅が違っても見出しの右端が動かないようにするため。
-   − は U+2212（ハイフンだと + と太さ・長さが揃わない）。 */
 .layer > summary::after {
     content: "+";
     flex-shrink: 0;
@@ -371,11 +311,6 @@ footer.site {
     border-bottom: 1px solid var(--accent-mid);
 }
 
-/* **padding は持たない。** 左右は子（.feature の中身）が 20px で引き込み、summary の
-   ラベルと縦を揃える。ここでも持つと二重に引き込まれてラベルとずれ、狭い画面で
-   中身の幅も削られる。
-   上下は元から持てない — 高さをアニメーションさせるので、box-sizing が border-box の
-   まま height を 0 に縮めても padding だけが残ってしまう。 */
 .layer-body {
     padding: 0;
     overflow: hidden;
@@ -390,26 +325,16 @@ footer.site {
     width: 120px;
     height: 120px;
     margin: 0 auto 20px;
-    /* アイコン画像は Icon Composer が角丸を焼き込んで書き出すため、ここでは丸めない
-       （CSS で重ねると二重に丸まって隅が欠ける）。
-       影も box-shadow だと要素の矩形（四角）に付き、透過の角の外側に四角い影が出る。
-       drop-shadow は画像のアルファに沿うので角丸のまま影が落ちる。 */
     filter: drop-shadow(0 12px 24px var(--accent-shadow));
 }
 
 .header-icon {
     width: 24px;
     height: 24px;
-    /* アイコン画像は Icon Composer が角丸を焼き込んで書き出すため、ここでは丸めない
-       （CSS で重ねると二重に丸まって隅が欠ける）。 */
     vertical-align: middle;
     margin-right: 8px;
 }
 
-/* スクショの並ぶ帯。**背景を持たない** — 面を重ねる（層パネル → 節 → 帯）より、
-   スクショ自身に影を付けて浮かせる方が軽い。輪郭は下の box-shadow が作る。
-   **上マージンは持たない。** 見出しとの間隔は h2 の margin-bottom が唯一の持ち主
-   （両方が持つと大きい方に潰し合って collapse し、見出しの余白を詰めても効かない）。 */
 .screens {
     margin: 0;
     padding: 8px 0 16px;
@@ -447,9 +372,6 @@ footer.site {
     flex: 0 0 auto;
 }
 
-/* 帯の背景を外したので、スクショの輪郭はここで作る。中身が白基調で、白い地の上だと
-   どこからが画面か分からなくなるため。**影 + ヘアラインの 2 本立て** — 影だけだと
-   上端（ステータスバーの白）が地に溶ける。 */
 .screens-slide img {
     max-width: 320px;
     width: 100%;
@@ -527,31 +449,15 @@ footer.site {
     transform: scale(1.2);
 }
 
-/* **padding を一切持たない。余白はすべて子が持つ。**
-
-   スクショの帯（.screens）は最後の子としてカードの端まで届く作りなので、親が padding
-   を持つと帯側がそれを負の margin で打ち消すことになる。対になった数字なので片方だけ
-   直すと黙ってはみ出す（実際に 28/24 → 20/16 に変えたとき左右と下に 8px はみ出した）。
-   持たなければその事故が起きない。
-
-   **上下の余白は子の padding で作る（margin ではない）。** 親に padding も border も
-   無いので、margin だと親の外へすり抜けて（margin collapsing）カード内に余白ができない。 */
 .feature {
     margin: 24px 0;
     counter-increment: feature;
 }
 
-/* 端まで届かせない子は自分で引き込む（下の .cta / デモも同じ 20px）。20px なのは
-   summary の padding-left と揃えて、層ラベルと見出しの左端を一直線にするため。
-   **節に新しい子を足すときは引き込みも足すこと** — 忘れると全幅になるが、
-   それは見て分かる壊れ方で、親の padding をいじって黙ってはみ出すより良い。 */
 .feature h2 {
     display: flex;
     align-items: center;
     gap: 14px;
-    /* 上の余白はここで作る（親は padding を持たない）。**padding であって margin では
-       ない** — 先頭の子の上マージンは親の外へすり抜ける（上のコメント参照）。
-       これ以上詰めると 32px の番号バッジがカードの上端に張り付く。 */
     padding-top: 12px;
     margin: 0 20px 6px;
 }
@@ -576,26 +482,16 @@ footer.site {
     color: var(--muted);
 }
 
-/* 帯以外の子（デモ・CTA）の引き込み。h2 と同じ 20px（= summary の padding-left）。 */
 .feature > .cta,
 .feature > [data-demo] {
     margin-left: 20px;
     margin-right: 20px;
 }
 
-/* 帯が末尾でない節（デモの節）は、親が下の padding を持たないぶんをここで作る。
-   **margin ではなく padding**。親に下の padding も border も無いので、margin だと
-   親の外へすり抜けて（margin collapsing）カード内に余白ができない。 */
 .feature > :last-child:not(.screens) {
     padding-bottom: 20px;
 }
 
-/* インストール手順ページ（handball-recorder/android/）。番号付きの節（.feature）を
-   層パネル（.layer）の外で使う唯一のページ。層の中の .feature は末尾のスクショ帯が
-   カードの端まで届く前提で、引き込み（20px）を子ごとに指定している。こちらは帯を
-   持たず本文（p / ol / ul）が主役なので、本文の子をまとめて引き込む。
-   **`.install-page` に閉じてある** — 素で `.feature > p` を足すと LP 側の余白設計
-   （`.feature > .cta` との詳細度の綱引き）に触れるため。 */
 .install-page .feature > p,
 .install-page .feature > ol,
 .install-page .feature > ul {
@@ -603,16 +499,11 @@ footer.site {
     margin-right: 20px;
 }
 
-/* ol は既定の padding-left が 40px あり、上の引き込みと足すと本文が 60px ずれる。
-   ul の 20px（このファイル冒頭）と揃えて数字の位置を本文の左端付近に置く。 */
 .install-page .feature > ol,
 .install-page .feature > ul {
     padding-left: 22px;
 }
 
-/* 見出しの折り返しを「ハンド記録 / Android 版」の境目だけで起こす（LP の
-   .hero .tagline span と同じ手当て）。素のままだと iPhone 幅で「版」の 1 字だけが
-   2 行目に落ちる。 */
 .install-page .hero h1 span {
     display: inline-block;
 }
@@ -688,11 +579,6 @@ a.app-store:hover {
     box-shadow: 0 8px 20px var(--accent-shadow-strong);
 }
 
-/* 従の導線。以前は --muted のグレー塗りだったが、`.cta` はメディアクエリを持たず
-   flex-wrap だけで畳むため、2 ボタンの実幅（262 + 194 + gap 12 = 468px）が iPhone の
-   標準幅を超えるモバイルでは必ず縦積みになる。そこでグレー塗りは「上が主・下は無効」に
-   見えていた（#241 で実測）。アウトラインにして「押せるが主ではない」を示す。
-   padding が塗りより 2px 小さいのは、border 2px を足して同じ外寸に揃えるため。 */
 a.app-store.secondary {
     background: transparent;
     color: var(--accent-dark);
@@ -711,9 +597,6 @@ footer.site p {
     margin: 4px 0;
 }
 
-/* 撮り方ガイド（シュート改善の handball-form-analyzer/guide/。handball-project#464）。
-   手順のスクショを節ごとに横へめくる帯（.screens）で並べ、各スクショの下に手順の文を添える。
-   ラベルと枠と点の色は、シュート改善のアイコンの青に替える（--accent の紫はハンド記録の色なので借りない）。 */
 .guide-page {
     --guide-accent: #1d6fa5;
     --guide-accent-shadow: rgba(29, 111, 165, 0.30);
@@ -736,7 +619,6 @@ footer.site p {
     background: var(--guide-accent);
 }
 
-/* 手順の文の長さがスクショごとに違うので、上で揃える（中央揃えだとスクショの高さがずれる） */
 .guide-page .screens-track {
     align-items: flex-start;
 }
@@ -778,14 +660,10 @@ footer.site p {
     font-weight: 700;
 }
 
-/* ハンドボール掲示板（board/。handball-project#595）。議題の一覧と会話は board.js が GitHub から読んで描く。
-   傘の面（アプリではない）なので --accent（ハンド記録の紫）は使わず、ボタンはトップのカード内の
-   従の導線と同じく「枠 --brand・文字は地の色」にする。琥珀の塗りに白文字はコントラストが足りない。 */
 .board-lead {
     margin-bottom: 20px;
 }
 
-/* .board-write は書く入口をまとめて隠すための入れ物で、箱は入口ごとに持つ（handball-project#606）。 */
 .board-write {
     margin: 20px 0 8px;
 }
@@ -806,16 +684,10 @@ footer.site p {
     margin: 4px 0 12px;
 }
 
-/* GitHub の入口（「GitHub にログインして投稿 ↗」・返信の欄の「GitHub にログインして返信 ↗」）。以前は「送る」と同じ
-   ボタンで、同じ強さに見えていた。GitHub のアカウントを持つ人は少なく、主な入口は匿名投稿なので、文字のリンクにして
-   書く入口でボタンの形をしているのを匿名のフォームのボタン（「投稿する」「返信する」・#618 までは「送る」）だけにする
-   （handball-project#619）。推しのページの .finder-link と同じ
-   「従の操作はリンクの見た目」。太字にするのは、下の説明の文の中のリンク（登録の案内）と見分けるため。 */
 a.board-link {
     font-weight: 700;
 }
 
-/* 議題のページの「← 議題の一覧」と「共有」の行（handball-project#720）。 */
 .board-nav {
     display: flex;
     align-items: center;
@@ -828,7 +700,6 @@ a.board-link {
     margin: 0;
 }
 
-/* 従の操作なので箱を付けず、リンクの色で描く（handball-project#619・#720）。押せる範囲は padding で見た目より広げる。 */
 .board-share-button {
     display: inline-flex;
     align-items: center;
@@ -862,7 +733,6 @@ a.board-link {
     overflow-wrap: anywhere;
 }
 
-/* 匿名のフォーム（handball-project#596）。書く入口でボタンの形をしているのは、このボタン（「投稿する」「返信する」）だけ（#619・#618）。 */
 button.board-button {
     padding: 10px 22px;
     border: 2px solid var(--brand);
@@ -883,8 +753,6 @@ button.board-button:disabled {
     cursor: default;
 }
 
-/* 書く入口は「匿名 → GitHub」の順（handball-project#605）。1 つの箱に線で区切って入れると、GitHub の段が
-   匿名のフォームの付け足しに見えるので、箱を分けて 2 つの入口として並べる（#606）。 */
 .board-anon:not([hidden]) + .board-github {
     margin-top: 16px;
 }
@@ -934,8 +802,6 @@ button.board-button:disabled {
     color: var(--muted);
 }
 
-/* 匿名のフォームを送っている間の印（handball-project#616）。Worker は判定と公開を済ませてから返すので数秒かかり、
-   文字だけでは止まっているのか進んでいるのか分からない。動きを減らす設定の人には回さない（印は残す）。 */
 .board-spinner {
     display: inline-block;
     box-sizing: border-box;
@@ -984,9 +850,6 @@ button.board-button:disabled {
     font-size: 13px;
 }
 
-/* 運営（リポの持ち主）の投稿の書いた人（handball-project#615）。押せない印なので、ボタン（.board-button の
-   「琥珀の枠・丸い端」）と見分けがつくよう、枠を付けず薄い琥珀で塗り、角を小さくする。文字は地の色
-   （琥珀の文字はコントラストが足りない）。 */
 .board-owner {
     display: inline-block;
     padding: 0 6px;
@@ -996,8 +859,6 @@ button.board-button:disabled {
     font-weight: 700;
 }
 
-/* 解決済みの議題（handball-project#618）。一覧では書く入口の下に並べ、議題のページでは書いた人と日付の後に札を付ける。
-   札は「運営」と同じく押せない印なので枠を付けず、運営の琥珀と見分けがつくよう灰色で塗る。 */
 .board-solved {
     margin-top: 32px;
 }
@@ -1011,8 +872,6 @@ button.board-button:disabled {
     font-weight: 700;
 }
 
-/* 解決済みの議題の続き（handball-project#618）。匿名の返信と GitHub の返信の間に、書く入口と同じ箱で置く。
-   書く入口でボタンの形をしているのは「投稿する」「返信する」だけにしておく（#619）。 */
 .board-continue {
     margin: 16px 0;
     padding: 16px 20px;
@@ -1035,8 +894,6 @@ button.board-button:disabled {
     font-weight: 700;
 }
 
-/* 関係する方はその場で開くので、リンク（押すと移る）の色にしない。枠で囲んだ行の右に下向きの山形を置き、開くと上を向く
-   （開く欄の見た目）。「投稿する」の琥珀の丸いボタンとは、枠の色と角で見分ける。 */
 .board-continue-details summary {
     display: flex;
     align-items: center;
@@ -1078,7 +935,6 @@ button.board-button:disabled {
     margin-bottom: 16px;
 }
 
-/* 上の transition より後に置く（前に置くと、同じ強さの上の規則に負ける） */
 @media (prefers-reduced-motion: reduce) {
     .board-continue-details summary::after {
         transition: none;
@@ -1104,7 +960,6 @@ button.board-button:disabled {
     margin-top: 0;
 }
 
-/* 投稿の中身は書いた人次第なので、長い URL やコードで横にはみ出さないようにする。 */
 .board-body {
     margin-top: 8px;
     overflow-wrap: anywhere;
@@ -1145,8 +1000,6 @@ button.board-button:disabled {
     margin: 0;
 }
 
-/* 推しの選手を見つける（find-your-player/。handball-project#614）。問いと結果は finder.js が描く。
-   掲示板と同じく傘の面なので --accent（ハンド記録の紫）は使わず、ボタンは「枠 --brand・文字は地の色」にする。 */
 .finder-lead {
     margin-bottom: 20px;
 }
@@ -1170,8 +1023,6 @@ button.board-button:disabled {
     color: var(--muted);
 }
 
-/* ページが生まれた掲示板の議題（handball-project#618）。掲示板の書く入口（.board-anon・.board-github）と同じ箱にして、
-   ここから先は掲示板の話だと見た目で分かるようにする。ボタンにしないのは、結果の画面で押す所を増やさないため。 */
 .finder-origin {
     margin-top: 32px;
     padding: 16px 20px;
@@ -1184,7 +1035,6 @@ button.board-button:disabled {
     font-weight: 700;
 }
 
-/* 選択肢は押すと次の問いへ進むので、1 つずつ押しやすい大きさで縦に並べる */
 .finder-options {
     display: flex;
     flex-direction: column;
@@ -1209,7 +1059,6 @@ button.board-button:disabled {
     border-color: var(--brand);
 }
 
-/* 前の問いへ戻ったときに、前に選んだものが分かるようにする */
 .finder-option.is-chosen {
     border-color: var(--brand);
     background: var(--brand-soft);
@@ -1236,7 +1085,6 @@ button.board-button:disabled {
     cursor: default;
 }
 
-/* 「前の質問へ」「最初から答え直す」は従の操作なので、リンクの見た目にする */
 .finder-link {
     padding: 0;
     border: 0;
@@ -1300,7 +1148,6 @@ button.board-button:disabled {
     font-size: 14px;
 }
 
-/* 「ここを見て」は見出しのように小さく上に置き、一文を本文の大きさで読ませる */
 .finder-point strong {
     display: block;
     font-size: 13px;
