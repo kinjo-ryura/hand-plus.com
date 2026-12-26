@@ -1,0 +1,551 @@
+(() => {
+    "use strict";
+
+    const scene = document.getElementById("top-scene");
+    if (!scene || !matchMedia("(scripting: enabled)").matches) return;
+
+    const stage = scene.querySelector(".top-stage");
+    const canvas = scene.querySelector("canvas");
+    const title = scene.querySelector(".top-title");
+    const ctx = canvas.getContext("2d");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const JOINTS = ["hips", "neck", "head", "shoulder0", "shoulder1", "elbow0", "elbow1", "hand0", "hand1", "hip0", "hip1",
+        "knee0", "knee1", "ankle0", "ankle1", "heel0", "heel1", "toe0", "toe1"];
+    const PEOPLE = 14;
+    const KEEPERS = [0, 7];
+    const SERIES = (PEOPLE * JOINTS.length + 1) * 3;
+    const STILL_AT = 6.5;
+
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const lerp = (a, b, s) => a + (b - a) * s;
+    const mix = (a, b, s) => a.map((v, i) => lerp(v, b[i], s));
+    const ease = (s) => s * s * (3 - 2 * s);
+
+    const tints = new Map();
+    const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    function tint(a, b, s) {
+        const key = a + b + s;
+        let made = tints.get(key);
+        if (!made) {
+            const to = channels(b);
+            made = "#" + channels(a).map((v, i) => Math.round(lerp(v, to[i], s)).toString(16).padStart(2, "0")).join("");
+            if (tints.size > 2000) tints.clear();
+            tints.set(key, made);
+        }
+        return made;
+    }
+
+    let width = 0, height = 0, wide = false, underTitle = 0;
+    function measure() {
+        width = stage.clientWidth;
+        height = stage.clientHeight;
+        wide = width > 720;
+        underTitle = title.offsetHeight + 64;
+        const ratio = Math.min(2, devicePixelRatio);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    let motion;
+    function decode({ fps, frames, steps }) {
+        const at = new Float32Array(frames * SERIES);
+        for (let s = 0, i = 0; s < SERIES; s++) {
+            for (let f = 0, v = 0; f < frames; f++) at[f * SERIES + s] = (v += steps[i++]) / 100;
+        }
+        const raw = [...Array(frames)].map((_, f) => [0, 1].map((axis) => {
+            let sum = 0;
+            for (let who = 0; who < PEOPLE; who++) {
+                if (!KEEPERS.includes(who)) sum += at[f * SERIES + who * JOINTS.length * 3 + axis];
+            }
+            return sum / (PEOPLE - KEEPERS.length) * 0.55 + at[(f + 1) * SERIES - 3 + axis] * 0.45;
+        }));
+        const reach = Math.round(fps * 1.1);
+        const centres = raw.map((_, f) => {
+            let sum = 0, x = 0, y = 0;
+            for (let k = -reach; k <= reach; k++) {
+                const w = Math.cos(k / reach * 1.5) ** 2;
+                const near = raw[Math.min(frames - 1, Math.max(0, f + k))];
+                sum += w;
+                x += near[0] * w;
+                y += near[1] * w;
+            }
+            return [x / sum, y / sum];
+        });
+        return { fps, frames, at, centres, now: new Float32Array(SERIES), end: (frames - 1) / fps };
+    }
+    function frameAt(t) {
+        const x = t * motion.fps, f = Math.min(motion.frames - 2, Math.floor(x)), s = x - f;
+        for (let i = 0, a = f * SERIES, b = a + SERIES; i < SERIES; i++) {
+            motion.now[i] = lerp(motion.at[a + i], motion.at[b + i], s);
+        }
+        return motion.now;
+    }
+    function centreAt(t) {
+        if (!motion) return [8, 10];
+        const x = t * motion.fps, f = Math.min(motion.frames - 2, Math.floor(x));
+        return mix(motion.centres[f], motion.centres[f + 1], x - f);
+    }
+
+    const DEGREE = Math.PI / 180;
+    const STOPS = [0, 0.33, 0.6, 0.929];
+    const lensOf = () => Math.min(width * 1.5, height * 1.9);
+    function besideView(t) {
+        const [x, y] = centreAt(t);
+        const at = [20 + (x - 20) * 1.02, 10, 0];
+        const [ex, ey, ez] = [20 - at[0], 29, 13];
+        const flat = Math.hypot(ex, ey), far = Math.hypot(ex, ey, ez), pitch = Math.atan2(ez, flat);
+        const drop = (d) => lensOf() * d * Math.sin(pitch) / (far + d * Math.cos(pitch));
+        const edge = 10 * flat / ey, span = drop(edge) - drop(-edge);
+        const head = wide ? height * 0.2 : underTitle;
+        const tele = Math.min(1.45, (height * 0.645 - head) / span);
+        return {
+            yaw: Math.atan2(ey, ex) / DEGREE, pitch: pitch / DEGREE, far, x: at[0], y: 10 + (y - 10) * 0.25, z: 0,
+            lift: (head + tele * drop(edge)) / height, tele, aside: wide ? 0.13 : 0,
+        };
+    }
+    function viewAt(p, t) {
+        const views = [
+            { yaw: 0, pitch: 89, far: 33, x: 15.5, y: 10, z: 0, lift: wide ? 0.7 : 0.5, tele: wide ? 0.62 : 1, aside: 0 },
+            { yaw: 4, pitch: 48, far: 25, x: 11.5, y: 10, z: 0.4, lift: 0.5, tele: wide ? 0.8 : 1, aside: 0 },
+            { yaw: 17, pitch: 17, far: 18, x: 8, y: 10, z: 0.9, lift: 0.42, tele: 1, aside: 0 },
+            besideView(t),
+        ];
+        const next = STOPS.findIndex((v) => v >= p), n = Math.max(0, (next < 0 ? 3 : next) - 1);
+        const s = ease(clamp((p - STOPS[n]) / (STOPS[n + 1] - STOPS[n])));
+        return Object.fromEntries(Object.keys(views[n]).map((k) => [k, lerp(views[n][k], views[n + 1][k], s)]));
+    }
+
+    let eye, right, ahead, up, focal, middle, level;
+    function aim(view) {
+        const sy = Math.sin(view.yaw * DEGREE), cy = Math.cos(view.yaw * DEGREE);
+        const sp = Math.sin(view.pitch * DEGREE), cp = Math.cos(view.pitch * DEGREE);
+        eye = [view.x + view.far * cp * cy, view.y + view.far * cp * sy, view.z + view.far * sp];
+        right = [-sy, cy];
+        ahead = [-cp * cy, -cp * sy, -sp];
+        up = [-sp * cy, -sp * sy, cp];
+        focal = lensOf() * view.tele;
+        middle = width * (0.5 + view.aside);
+        level = height * view.lift;
+    }
+    function project(p) {
+        const x = p[0] - eye[0], y = p[1] - eye[1], z = p[2] - eye[2];
+        const deep = x * ahead[0] + y * ahead[1] + z * ahead[2];
+        const k = focal / Math.max(deep, 0.2);
+        return { x: middle + (x * right[0] + y * right[1]) * k, y: level - (x * up[0] + y * up[1] + z * up[2]) * k, k, deep };
+    }
+
+    const outside = (a, b, room) => (a.x < -room && b.x < -room) || (a.x > width + room && b.x > width + room)
+        || (a.y < -room && b.y < -room) || (a.y > height + room && b.y > height + room);
+    function lines(list, color, metres) {
+        ctx.strokeStyle = color;
+        ctx.lineCap = "round";
+        const thin = new Path2D();
+        for (const points of list) {
+            let from = project(points[0]);
+            for (let i = 1; i < points.length; i++) {
+                const a = points[i - 1], b = points[i], last = project(b);
+                if (from.deep > 0.3 && last.deep > 0.3 && Math.max(from.k, last.k) * metres <= 1) {
+                    if (!outside(from, last, 2)) {
+                        thin.moveTo(from.x, from.y);
+                        thin.lineTo(last.x, last.y);
+                    }
+                    from = last;
+                    continue;
+                }
+                const pieces = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])));
+                for (let n = 1; n <= pieces; n++) {
+                    const to = n === pieces ? last : project(mix(a, b, n / pieces));
+                    const thick = Math.max(1, metres * (from.k + to.k) / 2);
+                    if (from.deep > 0.3 && to.deep > 0.3 && !outside(from, to, thick)) {
+                        ctx.lineWidth = thick;
+                        ctx.beginPath();
+                        ctx.moveTo(from.x, from.y);
+                        ctx.lineTo(to.x, to.y);
+                        ctx.stroke();
+                    }
+                    from = to;
+                }
+            }
+        }
+        ctx.lineWidth = 1;
+        ctx.stroke(thin);
+    }
+
+    function around(x, radius) {
+        const inward = x ? -1 : 1, points = [];
+        const from = radius > 8.5 ? Math.acos(8.5 / radius) : 0;
+        for (let i = 0; i <= 24; i++) {
+            const a = from + (Math.PI / 2 - from) * i / 24;
+            points.push([x + inward * radius * Math.sin(a), 11.5 + radius * Math.cos(a), 0]);
+        }
+        return [...points, ...points.map(([px, py]) => [px, 20 - py, 0]).reverse()];
+    }
+    function dashes(points) {
+        const out = [];
+        let walked = 0;
+        for (let i = 1; i < points.length; i++) {
+            const [a, b] = [points[i - 1], points[i]], long = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            for (let at = Math.floor(walked / 0.3) * 0.3; at < walked + long; at += 0.3) {
+                const from = Math.max(at, walked), to = Math.min(at + 0.15, walked + long);
+                if (to > from) out.push([mix(a, b, (from - walked) / long), mix(a, b, (to - walked) / long)]);
+            }
+            walked += long;
+        }
+        return out;
+    }
+    const MARKS = [
+        [[0, 0, 0], [40, 0, 0], [40, 20, 0], [0, 20, 0], [0, 0, 0]],
+        [[20, 0, 0], [20, 20, 0]],
+        [...Array(33)].map((_, i) => [20 + 2 * Math.cos(i * Math.PI / 16), 10 + 2 * Math.sin(i * Math.PI / 16), 0]),
+        ...[0, 40].flatMap((x) => {
+            const inward = x ? -1 : 1;
+            return [
+                around(x, 6),
+                ...dashes(around(x, 9)),
+                [[x + 7 * inward, 9.5, 0], [x + 7 * inward, 10.5, 0]],
+                [[x + 4 * inward, 9.93, 0], [x + 4 * inward, 10.07, 0]],
+            ];
+        }),
+    ];
+    function court(look) {
+        if (look.grid > 0.001) {
+            const till = 40 * look.grid, grid = [];
+            for (let x = 0; x <= till; x++) grid.push([[x, 0, 0], [x, 20, 0]]);
+            for (let y = 0; y <= 20; y++) grid.push([[0, y, 0], [till, y, 0]]);
+            lines(grid, "#cfd9e4", 0.01);
+        }
+        lines(MARKS, "#5d6977", 0.05);
+        for (const x of [0, 40]) goal(x, look);
+    }
+
+    function block([a, b, half, color, edge]) {
+        const lo = a.map((v, i) => Math.min(v, b[i]) - half[i]), hi = a.map((v, i) => Math.max(v, b[i]) + half[i]);
+        for (const axis of [0, 1, 2]) {
+            const at = eye[axis] > hi[axis] ? hi[axis] : eye[axis] < lo[axis] ? lo[axis] : undefined;
+            if (at === undefined) continue;
+            const [u, v] = [0, 1, 2].filter((i) => i !== axis);
+            const face = [[lo[u], lo[v]], [hi[u], lo[v]], [hi[u], hi[v]], [lo[u], hi[v]]].map(([m, n]) => {
+                const p = [];
+                p[axis] = at;
+                p[u] = m;
+                p[v] = n;
+                return project(p);
+            });
+            if (face.some((q) => q.deep < 0.3)) continue;
+            ctx.beginPath();
+            face.forEach((q) => ctx.lineTo(q.x, q.y));
+            ctx.closePath();
+            ctx.fillStyle = tint(color, axis === 2 ? "#ffffff" : "#1c2733", [0, 0.16, 0.12][axis]);
+            ctx.fill();
+            ctx.lineWidth = Math.max(0.5, 0.008 * face[0].k);
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = edge;
+            ctx.stroke();
+        }
+    }
+    function goal(x, { rise, thick, weave, stripe }) {
+        const out = x ? 1 : -1, centre = project([x, 10, 1]), k = centre.k;
+        if (centre.deep < 2 || outside(centre, centre, 3 * k)) return;
+        const at = (d, y, z) => [x + out * d * rise, y, z * rise], sag = (s) => Math.sin(Math.PI * s);
+        const wires = (sets, metres, least, color, alpha) => {
+            const keep = ctx.globalAlpha;
+            ctx.beginPath();
+            for (const points of sets) {
+                points.forEach((p, i) => {
+                    const q = project(p);
+                    if (i) ctx.lineTo(q.x, q.y);
+                    else ctx.moveTo(q.x, q.y);
+                });
+            }
+            ctx.lineWidth = Math.max(least, metres * k);
+            ctx.strokeStyle = color;
+            ctx.lineCap = ctx.lineJoin = "round";
+            ctx.globalAlpha = keep * alpha;
+            ctx.stroke();
+            ctx.globalAlpha = keep;
+        };
+        if (weave > 0.01) {
+            const mesh = k > 45 ? 0.1 : 0.2, cols = Math.round(3 / mesh), rows = Math.round(2 / mesh), net = [];
+            const deepAt = (z) => 1.1 - 0.1 * z;
+            const back = (y, z) => at(deepAt(z) + 0.1 * sag(z / 2) * sag((y - 8.5) / 3), y, z);
+            const eighths = [...Array(9)].map((_, i) => i / 8), reached = (z) => 1 - z / 2 <= weave;
+            for (let i = 0; i <= cols; i++) {
+                const y = 8.5 + 3 * i / cols;
+                net.push([at(0.04, y, 2), at(0.45, y, 1.97), ...eighths.map((s) => back(y, 2 - 2 * s * weave))]);
+            }
+            for (let i = 0; i <= rows; i++) {
+                const z = 2 * i / rows;
+                if (reached(z)) net.push(eighths.map((s) => back(8.5 + 3 * s, z)));
+            }
+            for (let d = mesh; d < 0.85; d += mesh) net.push([at(d, 8.5, 2), at(d, 10, 1.96), at(d, 11.5, 2)]);
+            for (const y of [8.5, 11.5]) {
+                for (let i = 1; i < rows; i++) {
+                    const z = 2 * i / rows;
+                    if (reached(z)) net.push([at(0.04, y, z), at(deepAt(z), y, z)]);
+                }
+                for (let d = mesh; d < 1.05; d += mesh) {
+                    const top = Math.min(d, 0.9);
+                    net.push([at(top, y, 2), at(lerp(top, d, weave), y, 2 - 2 * weave)]);
+                }
+            }
+            wires(net, 0.006, 0.45, "#7f8c9b", (k > 45 ? 0.55 : 0.5) * Math.min(1, weave * 4));
+        }
+        const bone = "#5d6977", s = lerp(0.014, 0.04, thick);
+        const pipe = [
+            [at(0.04, 8.5, 0), at(1.1, 8.5, 0), at(1.1, 11.5, 0), at(0.04, 11.5, 0)],
+            ...[8.5, 11.5].map((y) => [at(0.04, y, 2), at(0.9, y, 2), at(1.1, y, 0)]),
+        ];
+        if (thick < 0.98) pipe.push([at(0.9, 8.5, 2), at(0.9, 11.5, 2)]);
+        wires(pipe, lerp(0.012, 0.035, thick), 0.9, tint("#a3afbc", "#76828f", thick), 1);
+        const red = [tint(bone, "#d23b2e", stripe), tint(bone, "#8e2f26", stripe)];
+        const white = [tint(bone, "#ffffff", stripe), tint(bone, "#8f9baa", stripe)];
+        const post = [s, s, 0], bar = [s, 0, s], bands = [];
+        for (const y of [8.5 - s, 11.5 + s]) {
+            bands.push([at(0.04, y, 1.8), at(0.04, y, 2 + 2 * s), post, ...red]);
+            for (let i = 0; i < 9; i++) {
+                bands.push([at(0.04, y, 1.8 - 0.2 * (i + 1)), at(0.04, y, 1.8 - 0.2 * i), post, ...(i % 2 ? red : white)]);
+            }
+        }
+        for (let i = -1; i < 14; i++) {
+            const from = 8.7 + 0.2 * i;
+            bands.push([at(0.04, from, 2 + s), at(0.04, from + 0.2, 2 + s), bar, ...(i % 2 ? red : white)]);
+        }
+        bands.map((b) => [project(mix(b[0], b[1], 0.5)).deep, b]).sort((a, b) => b[0] - a[0]).forEach(([, b]) => block(b));
+        if (thick < 0.95) {
+            const r = lerp(0.075, 0.02, thick);
+            ctx.fillStyle = bone;
+            ctx.beginPath();
+            for (const y of [8.5, 11.5]) {
+                for (const [d, z] of [[0.04, 0], [0.04, 2], [0.9, 2], [1.1, 0]]) {
+                    const q = project(at(d, y, z));
+                    limb(q, q, r, r, 0);
+                }
+            }
+            ctx.fill();
+        }
+    }
+
+    function limb(p, q, ra, rb, grow) {
+        if (p.deep < 0.3 || q.deep < 0.3) return;
+        const r1 = Math.max(0.2, Math.max(0.55, ra * p.k) + grow), r2 = Math.max(0.2, Math.max(0.55, rb * q.k) + grow);
+        const long = Math.hypot(q.x - p.x, q.y - p.y);
+        if (long <= Math.abs(r1 - r2) + 0.01) {
+            const big = r1 > r2 ? p : q, r = Math.max(r1, r2);
+            ctx.moveTo(big.x + r, big.y);
+            ctx.arc(big.x, big.y, r, 0, Math.PI * 2);
+            return;
+        }
+        const to = Math.atan2(q.y - p.y, q.x - p.x), open = Math.acos((r1 - r2) / long);
+        ctx.moveTo(p.x + r1 * Math.cos(to + open), p.y + r1 * Math.sin(to + open));
+        ctx.arc(p.x, p.y, r1, to + open, to - open + Math.PI * 2);
+        ctx.arc(q.x, q.y, r2, to - open, to + open);
+        ctx.closePath();
+    }
+
+    const LEG = (s) => [["hip" + s, "knee" + s, 0.09, 0.062], ["knee" + s, "ankle" + s, 0.06, 0.04],
+        ["ankle" + s, "heel" + s, 0.042, 0.045], ["heel" + s, "toe" + s, 0.05, 0.04]];
+    const ARM = (s) => [["shoulder" + s, "elbow" + s, 0.062, 0.044], ["elbow" + s, "hand" + s, 0.042, 0.034],
+        ["hand" + s, "hand" + s, 0.05, 0.05]];
+    const PARTS = [
+        { by: "knee0", side: 0, bits: LEG(0) }, { by: "elbow0", side: 0, bits: ARM(0) },
+        { by: "knee1", side: 1, bits: LEG(1) }, { by: "elbow1", side: 1, bits: ARM(1) },
+        {
+            by: "chest", side: 0, trunk: true,
+            bits: [["shoulder0", "shoulder1", 0.075, 0.075], ["shoulder0", "waist0", 0.075, 0.08], ["shoulder1", "waist1", 0.075, 0.08],
+                ["waist0", "hip0", 0.08, 0.09], ["waist1", "hip1", 0.08, 0.09], ["hip0", "hip1", 0.09, 0.09], ["low", "high", 0.1, 0.125]],
+        },
+        { by: "head", side: 0, head: true, bits: [["throat", "head", 0.05, 0.05]] },
+    ];
+    const BETWEEN = [["waist0", "hip0", "shoulder0", 0.18], ["waist1", "hip1", "shoulder1", 0.18], ["low", "hips", "neck", 0.25],
+        ["high", "hips", "neck", 0.8], ["chest", "hips", "neck", 0.5], ["throat", "neck", "head", 0.3], ["belly", "hips", "neck", 0.4]];
+    const DOTS = JOINTS.slice(3).filter((name) => !name.startsWith("heel"));
+    const TEAMS = [
+        { main: "#1f6fd1", deep: "#164f97", light: "#7db4f5" },
+        { main: "#4a5562", deep: "#333c47", light: "#a3afbc" },
+    ];
+
+    function poseOf(now, who, rise) {
+        const real = {}, seen = {}, first = who * JOINTS.length * 3, foot = [now[first], now[first + 1]];
+        JOINTS.forEach((name, i) => {
+            const n = first + i * 3;
+            real[name] = [lerp(foot[0], now[n], rise), lerp(foot[1], now[n + 1], rise), now[n + 2] * rise];
+        });
+        for (const [name, a, b, s] of BETWEEN) real[name] = mix(real[a], real[b], s);
+        for (const name in real) seen[name] = project(real[name]);
+        return { seen, foot };
+    }
+    function person(seen, colors, { rise, thick, shade }) {
+        const k = seen.hips.k, size = (r) => lerp(0.008, r, thick);
+        const put = (part, color, grow, dx = 0, dy = 0) => {
+            ctx.fillStyle = color;
+            if (dx) ctx.translate(dx, dy);
+            if (part.trunk && thick > 0.02) {
+                const keep = ctx.globalAlpha;
+                ctx.globalAlpha = keep * thick;
+                ctx.beginPath();
+                for (const name of ["shoulder0", "shoulder1", "hip1", "hip0"]) ctx.lineTo(seen[name].x, seen[name].y);
+                ctx.fill();
+                ctx.globalAlpha = keep;
+            }
+            ctx.beginPath();
+            for (const [a, b, ra, rb] of part.bits) {
+                if (thick >= 0.02 || (a !== b && a !== "low")) limb(seen[a], seen[b], size(ra), size(rb), grow);
+            }
+            if (part.head) limb(seen.head, seen.head, lerp(0.1, 0.115, thick), lerp(0.1, 0.115, thick), grow);
+            ctx.fill();
+            if (dx) ctx.translate(-dx, -dy);
+        };
+        if (rise > 0.02) {
+            const order = PARTS.map((part) => [seen[part.by].deep - (part.head ? 0.05 : 0), part]).sort((a, b) => b[0] - a[0]);
+            const edge = thick * Math.max(1, 0.025 * k) * lerp(1, 0.6, shade);
+            if (edge > 0.05) for (const [, part] of order) put(part, "#ffffff", edge);
+            for (const [, part] of order) {
+                const { base, main, light } = colors.sides[part.side];
+                put(part, base, 0);
+                if (shade > 0.02) {
+                    const d = k * shade;
+                    put(part, main, -0.02 * d, -0.018 * d, -0.022 * d);
+                    put(part, light, -0.052 * d, -0.03 * d, -0.038 * d);
+                }
+            }
+        }
+        if (thick < 0.9) {
+            const r = lerp(0.45 * (1 - rise) ** 2 + 0.05, 0.03, thick);
+            ctx.fillStyle = colors.main;
+            ctx.beginPath();
+            for (const name of DOTS) limb(seen[name], seen[name], r, r, 0);
+            if (thick < 0.02) limb(seen.head, seen.head, Math.max(r, 0.1), Math.max(r, 0.1), 0);
+            ctx.fill();
+        }
+    }
+    function shadow(x, y, radius) {
+        const ring = [...Array(16)].map((_, i) => project([x + radius * Math.cos(i * Math.PI / 8), y + radius * Math.sin(i * Math.PI / 8), 0]));
+        if (ring.some((q) => q.deep < 0.3)) return;
+        ctx.beginPath();
+        ring.forEach((q) => ctx.lineTo(q.x, q.y));
+        ctx.fillStyle = "rgba(20, 40, 70, 0.16)";
+        ctx.fill();
+    }
+    function players(now, look, alpha) {
+        const { rise, thick, shade } = look;
+        const teams = TEAMS.map((team) => {
+            const bone = tint(team.light, team.main, Math.min(1, thick * 3));
+            return {
+                main: team.main,
+                sides: [team.main, team.deep].map((side) => {
+                    const flat = tint(bone, side, Math.min(1, thick * 1.5));
+                    return { base: tint(flat, team.deep, shade), main: tint(flat, team.main, shade), light: tint(flat, team.light, shade) };
+                }),
+            };
+        });
+        const [bx, by, bz] = now.subarray(SERIES - 3);
+        const all = [...Array(PEOPLE)].map((_, who) => {
+            const { seen, foot } = poseOf(now, who, rise);
+            return { foot, deep: seen.belly.deep, draw: () => person(seen, teams[who < 7 ? 0 : 1], look) };
+        });
+        ctx.globalAlpha = alpha * rise;
+        for (const { foot } of all) shadow(...foot, 0.25);
+        shadow(bx, by, 0.09);
+        ctx.globalAlpha = alpha;
+        all.push({
+            deep: rise < 0.6 ? -1 : project([bx, by, bz]).deep,
+            draw() {
+                const q = project([bx, by, bz * rise]);
+                if (q.deep < 0.3) return;
+                ctx.beginPath();
+                ctx.arc(q.x, q.y, lerp(0.24, 0.095, rise) * q.k, 0, Math.PI * 2);
+                ctx.fillStyle = "#f2c200";
+                ctx.fill();
+                ctx.strokeStyle = "#7a5c00";
+                ctx.lineWidth = Math.max(1, 0.025 * q.k);
+                ctx.stroke();
+            },
+        });
+        all.sort((a, b) => b.deep - a.deep).forEach((one) => one.draw());
+        ctx.globalAlpha = 1;
+    }
+
+    function draw(p, t, alpha) {
+        const step = (a, b) => ease(clamp((p - a) / (b - a)));
+        const look = {
+            rise: step(0.05, 0.22), thick: step(0.27, 0.45), shade: step(0.4, 0.56),
+            grid: step(0.06, 0.26), weave: step(0.29, 0.52), stripe: step(0.35, 0.53),
+        };
+        aim(viewAt(p, t));
+        ctx.clearRect(0, 0, width, height);
+        court(look);
+        if (motion) players(frameAt(t), look, alpha);
+    }
+
+    const rows = [...title.children].map((row) => {
+        const letters = [...row.textContent].map((letter) => Object.assign(document.createElement("i"), { textContent: letter }));
+        row.replaceChildren(...letters);
+        return letters;
+    });
+    const ROWS_AT = [[-1, 0], [0.07, 0.2], [0.25, 0.4]];
+    function write(p) {
+        rows.forEach((letters, i) => {
+            const [from, to] = ROWS_AT[i], done = clamp((p - from) / (to - from)) * (letters.length + 1.5);
+            letters.forEach((letter, n) => {
+                letter.style.transform = `translateY(${(110 * (1 - clamp((done - n) / 2.5)) ** 3).toFixed(2)}%)`;
+            });
+        });
+    }
+
+    const scrolled = () => clamp(-scene.getBoundingClientRect().top / Math.max(1, scene.offsetHeight - height));
+    let p, t = 0, before, asked, first = true;
+    function tick(now) {
+        const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = scrolled();
+        before = now;
+        p = p === undefined ? to : p + (to - p) * (1 - 0.82 ** (dt * 60));
+        if (motion) {
+            t += dt;
+            if (t >= motion.end) {
+                t = 0;
+                first = false;
+            }
+        }
+        const start = clamp(t / 0.4), stop = motion ? clamp((motion.end - t) / 0.4) : 1;
+        canvas.style.opacity = first ? stop : Math.min(start, stop);
+        write(p);
+        draw(p, t, first ? start : 1);
+        asked = requestAnimationFrame(tick);
+    }
+    let near = true;
+    function run() {
+        cancelAnimationFrame(asked);
+        if (scene.classList.contains("plain")) return;
+        before = undefined;
+        if (calm.matches) {
+            canvas.style.opacity = 1;
+            write(1);
+            draw(1, motion ? Math.min(STILL_AT, motion.end) : 0, 1);
+        } else if (near) {
+            asked = requestAnimationFrame(tick);
+        }
+    }
+
+    new ResizeObserver(() => {
+        measure();
+        run();
+    }).observe(stage);
+    new IntersectionObserver(([entry]) => {
+        near = entry.isIntersecting;
+        run();
+    }).observe(scene);
+    calm.addEventListener("change", run);
+
+    fetch("top-motion.json").then((res) => {
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+    }).then((data) => {
+        motion = decode(data);
+        run();
+    }).catch(() => {
+        scene.classList.add("plain");
+        run();
+        write(1);
+    });
+})();
