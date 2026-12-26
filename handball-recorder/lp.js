@@ -1,15 +1,3 @@
-/* LP の対話部分（アコーディオンの開閉 / スクリーンショットのカルーセル）。
-   もとは index.html のインライン <script> だったが、CSP（handball-project#284）で
-   `script-src` に `'unsafe-inline'` を書かずに済ませるため外部ファイルへ出した。
-   nonce / hash 方式も採れるが、hash は本文を 1 文字直すたびに書き換えが要り、
-   **忘れるとスクリプトが黙って実行されなくなる**（この JS は無くても details の
-   開閉自体は動くため、壊れても画面に出ない）。ファイルなら `'self'` で足りる。 */
-/* 層のアコーディオンをゆっくり開閉する。details は閉じている間 中身がレンダリング
-   されないので、高さの補間には実測が要る。CSS だけで済ませる手（`::details-content` +
-   `interpolate-size`）もあるが、対応が Chrome 131+ / Safari 18.4+ と新しく、未対応の
-   ブラウザでは即座に開くことになる。ここは JS で全ブラウザに揃える。
-   **JS が無い / 落ちた場合も details のまま開閉はできる**（動きが無くなるだけ）。
-   handball-project#241 */
 document.querySelectorAll('.layer').forEach(function(layer) {
     var summary = layer.querySelector('summary');
     var body = layer.querySelector('.layer-body');
@@ -17,7 +5,6 @@ document.querySelectorAll('.layer').forEach(function(layer) {
     var running = null;
 
     summary.addEventListener('click', function(event) {
-        // 動きを減らす設定の人には既定の即時開閉を残す。
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
         event.preventDefault();
         if (running) { running.cancel(); }
@@ -37,17 +24,10 @@ document.querySelectorAll('.layer').forEach(function(layer) {
     });
 });
 
-/* デモの中身（wasm + YouTube）は、その節が視界に入るまで読まない。1 個ずつ別々に見張るので、
-   畳まれたままの層のぶんは読まない（閉じた details の中身は描画されず、交差も起きない）。
-   #241 */
 (function() {
     var roots = document.querySelectorAll('[data-demo]');
     if (!roots.length) { return; }
     Array.prototype.forEach.call(roots, function(root, i) {
-        /* ES モジュールは URL 単位でキャッシュされるので、クエリを変えて **状態を共有しない
-           別インスタンス**として読む。同じ URL で 2 回 mount すると、後から動かした方が
-           先の YouTube プレイヤーを奪う（demo.js 冒頭「マウント」を参照）。
-           wasm のグルーはクエリを付けないので 1 回しか落ちてこない。 */
         var load = function() {
             import('./demo/demo.js?i=' + i).then(function(m) { m.mount(root); });
         };

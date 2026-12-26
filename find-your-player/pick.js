@@ -1,16 +1,3 @@
-// 推しを見つけるページの選び方（handball-project#614）。画面は finder.js が描き、ここは答えから選手を選ぶだけ。
-// 画面に触らないので、テストがそのまま読み込んで呼ぶ。
-//
-// - **成績は前季を使う。** 今季は始まったばかりで試合数が少ない。前季の成績が無い選手（新加入など）は、
-//   ポジションと年齢だけで選ばれる
-// - **選ぶのは「好きなプレー」と「応援したくなる型」の両方に当たる選手から。** 3 人に満たなければ、
-//   「好きなプレー」だけに当たる選手で埋める。同じ段の中では別のチームの選手を先に選び、毎回同じ 3 人にならないよう
-//   くじで選ぶ
-// - **会場で見たい人は、住んでいる県から近いチームの選手から選ぶ。** 近さは県庁どうしの直線距離。
-//   近い順にチームを足していき、「好きなプレー」に当たる選手が 3 人そろったところで止める。「応援したくなる型」に
-//   当たる選手が足りなくても、遠いチームまでは探さない（行きやすい会場の選手を出すほうを取った）
-// - 年齢は開いた日に生年月日から出す（データには生年月日だけがある）
-
 export const POSITIONS = {
     GK: { name: "ゴールキーパー", plain: "ゴールの前で、相手のシュートを止める人" },
     LW: { name: "レフトウイング", plain: "コートの端から、角度のないシュートを決める人" },
@@ -21,7 +8,6 @@ export const POSITIONS = {
     PV: { name: "ポスト", plain: "相手の守りの中に入り、体を張って競り合う人" },
 };
 
-// 都道府県庁の所在地（緯度・経度）。会場で見たい人の「近いチーム」を、県庁どうしの直線距離で決める
 export const PREFECTURES = [
     ["北海道", 43.064, 141.347], ["青森県", 40.824, 140.740], ["岩手県", 39.704, 141.153], ["宮城県", 38.269, 140.872],
     ["秋田県", 39.719, 140.102], ["山形県", 38.240, 140.364], ["福島県", 37.750, 140.468], ["茨城県", 36.342, 140.447],
@@ -39,7 +25,6 @@ export const PREFECTURES = [
 
 const PLACES = new Map(PREFECTURES.map(([name, lat, lon]) => [name, { lat, lon }]));
 
-// 2 つの県の県庁どうしの直線距離（km）。知らない県は null
 export function distanceKm(a, b) {
     const p = PLACES.get(a);
     const q = PLACES.get(b);
@@ -50,7 +35,6 @@ export function distanceKm(a, b) {
     return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-// 生年月日（YYYY-MM-DD）から、その日の満年齢
 export function ageOn(birthDate, today) {
     const [y, m, d] = birthDate.split("-").map(Number);
     let age = today.getFullYear() - y;
@@ -58,9 +42,6 @@ export function ageOn(birthDate, today) {
     return age;
 }
 
-// ── 質問 ────────────────────────────────────────────────────
-
-// 「好きなプレー」の選択肢 → 当てはまる選手。経験で 2 系統に分ける（どちらもない人には日常の言葉で聞く）
 export const STYLES = {
     small: (p) => p.small,
     power: (p) => p.position === "PV",
@@ -76,7 +57,6 @@ export const STYLES = {
 export const YOUNG_MAX = 23;
 export const VETERAN_MIN = 30;
 
-// 「応援したくなる型」の選択肢 → 当てはまる選手
 export const CHEERS = {
     ace: (p) => p.teamRank !== null,
     craft: (p) => p.craft,
@@ -84,14 +64,9 @@ export const CHEERS = {
     veteran: (p) => p.age >= VETERAN_MIN,
 };
 
-// ── 選手の下ごしらえ ────────────────────────────────────────
-
-// エースは今のチームで前季の得点が 3 番目まで（GK は今のチームの GK で阻止数がいちばん）
 const ACE_FIELD_RANK = 3;
-// 職人は前季に 30 本以上打った（GK は受けた）選手のうち、率が上半分
 const CRAFT_MIN_SHOTS = 30;
 
-// 前季の行を足し合わせる（季の途中で移籍した選手は 2 行ある）。シュート数は「得点 ÷ 率」から戻す
 function previousStats(player, season) {
     const rows = player.stats.filter((s) => s.season === season && s.games > 0);
     if (rows.length === 0) return null;
@@ -115,14 +90,12 @@ function median(values) {
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-// 上から 1/4 に入る下限（同じ値は同じ側に入れる）
 function topQuarterFloor(values) {
     const sorted = [...values].sort((a, b) => b - a);
     if (sorted.length === 0) return null;
     return sorted[Math.max(0, Math.ceil(sorted.length / 4) - 1)];
 }
 
-// data は players.json。today は年齢を出す日
 export function prepare(data, today) {
     const teams = new Map(data.teams.map((t) => [t.id, t]));
     const players = data.players
@@ -148,7 +121,6 @@ export function prepare(data, today) {
         const field = group.filter((p) => p.position !== "GK");
         const keepers = group.filter((p) => p.position === "GK");
 
-        // 小さい人が大きい相手をかわして決める: 前季の得点が上位 1/4 で、同じポジションの中央値より背が低い
         const goalsFloor = topQuarterFloor(field.filter((p) => p.prev).map((p) => p.prev.goals));
         for (const position of Object.keys(POSITIONS)) {
             const same = group.filter((p) => p.position === position && Number.isFinite(p.height));
@@ -158,7 +130,6 @@ export function prepare(data, today) {
             }
         }
 
-        // 職人: 前季 30 本以上で、率が上半分
         const shooters = field.filter((p) => p.prev && p.prev.shots >= CRAFT_MIN_SHOTS);
         const shotMiddle = median(shooters.map((p) => p.prev.fieldGoals / p.prev.shots));
         for (const p of shooters) if (p.prev.fieldGoals / p.prev.shots >= shotMiddle) p.craft = true;
@@ -167,7 +138,6 @@ export function prepare(data, today) {
         for (const p of savers) if (p.prev.saves / p.prev.faced >= saveMiddle) p.craft = true;
     }
 
-    // エース: 今のチームの中での前季の順位（同じ数は同じ順位）
     for (const teamId of teams.keys()) {
         const mates = players.filter((p) => p.team === teamId && p.prev);
         const rank = (list, value) => (p) => 1 + list.filter((q) => value(q) > value(p)).length;
@@ -185,17 +155,13 @@ export function prepare(data, today) {
     return { season: data.season, previousSeason: data.previousSeason, teams, players };
 }
 
-// ── 選ぶ ────────────────────────────────────────────────────
-
 export const PICK_COUNT = 3;
 
-// answers: { experience, style, cheer, gender: "men" | "women" | "any", watch, prefecture?, position?, hand? }
 function candidates(prepared, answers, exclude) {
     const style = STYLES[answers.style];
     const pool = prepared.players.filter((p) => (answers.gender === "any" || p.gender === answers.gender) && !exclude.has(p.id));
     if (answers.watch !== "venue" || !answers.prefecture) return pool;
 
-    // 近い順にチームを足し、「好きなプレー」に当たる選手が 3 人そろったところで止める。同じ県のチームは同じ近さ
     const byTeam = new Map();
     for (const p of pool) {
         if (!byTeam.has(p.team)) byTeam.set(p.team, []);
@@ -214,7 +180,6 @@ function candidates(prepared, answers, exclude) {
     return near;
 }
 
-// 段（両方に当たる → プレーだけ → 残り）の中で、まだ選んでいないチームの選手を先に、くじで選ぶ
 function draw(list, reason, chosen, random) {
     const rest = [...list];
     while (chosen.length < PICK_COUNT && rest.length > 0) {
@@ -227,8 +192,6 @@ function draw(list, reason, chosen, random) {
     }
 }
 
-// 3 人を返す。それぞれに、どちらの問いに当たったか（style・cheer）を付ける。
-// exclude は選ばない選手の番号（「ほかの 3 人」で、もう見せた選手を外す）
 export function choose(prepared, answers, { random = Math.random, exclude = new Set() } = {}) {
     const style = STYLES[answers.style];
     const cheer = CHEERS[answers.cheer];
@@ -243,14 +206,10 @@ export function choose(prepared, answers, { random = Math.random, exclude = new 
     return chosen;
 }
 
-// ── 見せる ──────────────────────────────────────────────────
-
 function percent(rate) {
     return `${Math.round(rate * 1000) / 10}%`;
 }
 
-// 「ここを見て」の一文。当たった問いの理由を先に出し、無ければ前季の成績、成績が無ければ経歴から作る。
-// 若手・ベテランに当たったときは、どの文にも年齢を頭に付ける
 export function highlight(pick, answers) {
     const p = pick.player;
     const keeper = p.position === "GK";
@@ -277,11 +236,9 @@ export function highlight(pick, answers) {
     return `${age}前季 ${p.prev.games} 試合で ${p.prev.goals} 点`;
 }
 
-// あなたとの共通点（あれば 1 行）。点には入れず、知るきっかけとして添えるだけ
 export function commonPoints(player, answers) {
     const points = [];
     if (answers.prefecture && player.birthplace === answers.prefecture) points.push(`あなたの住む${answers.prefecture}の出身`);
-    // 右利きは 8 割なので、同じでもきっかけにならない。左利きだけを添える
     const same = [];
     if (answers.position && player.position === answers.position) same.push(answers.position);
     if (answers.hand === "left" && player.hand === "left") same.push("左利き");

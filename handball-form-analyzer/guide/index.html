@@ -10,10 +10,6 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../images/icon-180.png">
 <link rel="stylesheet" href="../../style.css">
 </head>
-<!-- 手順のスクショを節ごとに横へめくる帯で並べ、押す場所にラベルと枠を重ねる（ハンド記録の LP と同じ部品）。
-     ラベルと枠の位置はスクショに対する % で、画像を撮り直したら合わせ直す。スクショはシュート改善の
-     scripts/guide-screenshots.sh がシミュレータで撮る（カメラ映像とゴールの CG は写らない）。
-     スタイルは style.css「撮り方ガイド」。 -->
 <body class="guide-page">
 <header class="site">
     <div class="inner">
@@ -228,10 +224,6 @@
     &copy; ハンドプラス
 </footer>
 <script src="guide.js"></script>
-<!-- Cloudflare Web Analytics（handball-project#252）。**この token は秘密ではない** —
-     公開ページに埋まる前提のもので、ページのソースを見れば誰でも読める（API token とは別物）。
-     cookie / localStorage を使わず、URL の query string・hash・認証情報はビーコンが
-     送信前に落とす（`cleanLocation`）。 -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
 </html>

@@ -2,8 +2,6 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<!-- CSP は README「Content Security Policy」の現行の値に、掲示板の分を足したもの（README の同じ節に一覧と理由）。
-     本文は GitHub が HTML にしたものを board.js が差し込むので、このページは CSP を外さない。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://www.youtube.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https://private-user-images.githubusercontent.com; connect-src 'self' https://cloudflareinsights.com https://raw.githubusercontent.com https://api.github.com https://board-api.hand-plus.com; frame-src https://www.youtube.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="index,follow">
@@ -14,18 +12,12 @@
 <meta property="og:url" content="https://hand-plus.com/board/">
 <meta property="og:title" content="ハンドボール掲示板">
 <meta property="og:description" content="ハンドボールの困りごとや聞いてみたいこと、何でも書ける掲示板です。運営がアプリやツールで解決していきます。">
-<!-- OG は**このページ専用**（README「OG 画像の更新手順」の 1 枚 = 1 ページ）。
-     生成元: og-source/index.html → scripts/generate-og.sh board/og-source/index.html board/images/og.jpg -->
 <meta property="og:image" content="https://hand-plus.com/board/images/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<!-- canonical はここに書かず、board.js が入れる（議題ごとに ?n=<番号> の URL にする。handball-project#622）。
-     書いた canonical を JS で書き換えるのを Google は勧めておらず、HTML に無いときだけ JS で入れる形を勧めている。
-     議題が見つからない・読めないときは、board.js が下の robots を noindex に変える。 -->
 <link rel="icon" type="image/png" sizes="32x32" href="../images/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../images/icon-180.png">
 <link rel="stylesheet" href="../style.css">
 </head>
-<!-- 傘の面（アプリではない）なので、色は --brand に寄せる（style.css「ハンドボール掲示板」）。 -->
 <body class="board-page">
 <header class="site">
     <div class="inner">
@@ -36,14 +28,6 @@
     <h1>ハンドボール掲示板</h1>
     <p class="board-lead">ハンドボールの困りごとや聞いてみたいこと、何でも書ける場所です。運営がアプリやツールで解決していきます。</p>
 
-    <!-- 並びは「議題の一覧 → 匿名投稿 → GitHub → 解決済み」（handball-project#605・#618）。読みに来た人がまず議題を見て、
-         何を書く場所かを議題から知る。書く入口は、入りやすい匿名を GitHub より先に置く。
-         解決済みは「こうやって解決された」例で、未解決の一覧に混ぜると未解決が埋もれるので一番下に置く。 -->
-
-    <!-- 議題の一覧と、?n=<番号> のときはその議題の会話を board.js がここに描く。
-         議題は data-board-read（Worker）から読み、読めなければ GitHub の API から直接読む（handball-project#622）。
-         data-board-url は canonical の元（このページの URL）。data-board-share は議題を共有するリンクの頭
-         （Worker が議題の題をカードに入れて返す。このページの URL ではどの議題も共通のカードになる・handball-project#715）。 -->
     <section class="board" id="board" data-board-repo="kinjo-ryura/hand-plus.com" data-board-label="議題"
              data-board-url="https://hand-plus.com/board/" data-board-read="https://board-api.hand-plus.com"
              data-board-share="https://board.hand-plus.com/"
@@ -51,20 +35,11 @@
         <noscript><p>議題は <a href="https://github.com/kinjo-ryura/hand-plus.com/issues?q=is%3Aissue%20is%3Aopen%20label%3A%E8%AD%B0%E9%A1%8C">GitHub</a> で読めます。</p></noscript>
     </section>
 
-    <!-- 議題を開いているときは board.js が隠す（書く入口は一覧の側にだけ置く）。 -->
     <div class="board-write" data-board-write>
-        <!-- アカウントの無い人の入口。フォームは board.js が足す（data-board-post と data-board-sitekey が
-             そろうまでは隠したまま。sitekey は Turnstile の widget の値で、ページに埋まる前提のもの・秘密ではない）。 -->
-        <!-- id="post" は、解決済みの議題のページの「この議題に関係ない 困りごとを投稿する →」の行き先（handball-project#618）。 -->
         <div class="board-anon" id="post" data-board-anon hidden>
             <h2>匿名投稿</h2>
         </div>
 
-        <!-- アカウントのある人の入口。見出しは「匿名投稿」と対にする（handball-project#606）。「記名」は聞き慣れず、
-             「名前を出して」は本名と取られるので、GitHub で出るのがアカウント名であることに合わせた。
-             入口はボタンにせず文字のリンクにする（handball-project#619）。主な入口は匿名投稿なので、書く入口で
-             ボタンの形をしているのは匿名のフォームの「投稿する」「返信する」だけにする（handball-project#618）。
-             ↗ は、押すとサイトの外（github.com）へ移る印。 -->
         <div class="board-github">
             <h2>ニックネーム付きで投稿</h2>
             <p class="board-cta"><a class="board-link" href="https://github.com/kinjo-ryura/hand-plus.com/issues/new?template=board.yml">GitHub にログインして投稿 <span aria-hidden="true">↗</span></a></p>
@@ -72,7 +47,6 @@
         </div>
     </div>
 
-    <!-- 「解決した」で閉じた議題（handball-project#618）は board.js がここに描く。無いときと、議題を開いているときは隠したまま。 -->
     <section class="board-solved" data-board-solved hidden></section>
 </main>
 <footer class="site">
@@ -84,10 +58,6 @@
     <p>&copy; ハンドプラス</p>
 </footer>
 <script src="board.js" defer></script>
-<!-- Cloudflare Web Analytics（handball-project#252）。**この token は秘密ではない** —
-     公開ページに埋まる前提のもので、ページのソースを見れば誰でも読める（API token とは別物）。
-     cookie / localStorage を使わず、URL の query string・hash・認証情報はビーコンが
-     送信前に落とす（`cleanLocation`）。**その代償として `?n=` の議題ごとの閲覧は区別できない。** -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
 </html>

@@ -28,15 +28,7 @@
         </nav>
     </div>
 </header>
-<!-- 一覧だけを出すページ。`demo/index.html` の写しで、違いは 3 点だけ:
-     meta が一覧向け / ルート要素に data-demo-list を付ける（`?list` と同じ分岐へ入る）/
-     深さが 1 つ増えるぶん相対パスが伸びる。
-     **`?list` から独立したパスにしたのは計測のため**（#252）。Cloudflare Web Analytics は
-     query string を記録しないので、`?list` のままだと一覧の閲覧数が `demo/` に混ざる。
-     `?list` 自体は後方互換で生きている（demo.js の requestedTarget）。
-     data-demo-base は一覧が張るリンクの基準（このページから handball-recorder/ まで。#231）。 -->
 <main data-demo data-demo-list data-demo-base="../..">
-    <!-- 一覧では使わないが、demo.js が要素を必ず探すので置いておく（demo/index.html と同じ構成）。 -->
     <div data-demo-heading></div>
 
     <div class="demo-video-wrap" data-demo-video-wrap hidden>
@@ -54,17 +46,9 @@
             <li>集計した<strong>スタッツ</strong>をワンタップで<strong>共有</strong></li>
         </ul>
         <p class="demo-cta">
-            <!-- アプリを入れている読者向け（#230）。href と表示は demo.js が対象から決める
-                 （`data-demo-app-open`）。**一覧では対象が決まらないので出ない** — 既定の
-                 hidden がそのまま残る。押しても何も起きないボタンを見せないことが目的なので、
-                 **この hidden を外さないこと**。 -->
             <a class="app-store secondary" data-demo-app-open hidden>アプリで開く</a>
             <a class="app-store" href="https://apps.apple.com/jp/app/id6762165079">App Store でインストール</a>
         </p>
-        <!-- 押してもアプリへ移らなかったときだけ demo.js が出す（#257）。X のアプリ内ブラウザは
-             カスタムスキームを渡さないが、UA では素の Safari と区別できないので
-             **経路ではなく結果で判定する**（押下から 1.2 秒で画面が離れたかを見る）。
-             **この hidden を外さないこと** — 常時出すと、正しく開ける読者にも失敗を予告する。 -->
         <p class="demo-cta-note" data-demo-app-open-note hidden>アプリが開きませんでした。X のアプリ内ブラウザからは開けないため、ブラウザで開き直すと開けます。まだ入れていない方は上の App Store からどうぞ。</p>
     </section>
 </main>
@@ -85,11 +69,6 @@
     <p>&copy; ハンドプラス</p>
 </footer>
 <script type="module" src="../mount.js"></script>
-<!-- Cloudflare Web Analytics（handball-project#252）。**この token は秘密ではない** —
-     公開ページに埋まる前提のもので、ページのソースを見れば誰でも読める（API token とは別物）。
-     cookie / localStorage を使わず、URL の query string・hash・認証情報はビーコンが
-     送信前に落とす（`cleanLocation`）。**その代償として `?list` のようなクエリは区別できない**
-     ので、一覧は `demo/list/` の実パスに移してある。 -->
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
 </html>

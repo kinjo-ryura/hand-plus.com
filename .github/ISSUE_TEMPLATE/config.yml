@@ -1,4 +1,3 @@
-# 白紙の Issue を出さない（管理者には出る）。白紙で書かれると「議題」のラベルが付かず、掲示板のページに出ない。
 blank_issues_enabled: false
 contact_links:
   - name: ハンドボール掲示板
