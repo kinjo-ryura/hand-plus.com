@@ -263,13 +263,94 @@ footer.site {
 }
 
 .top-page main {
-    padding-top: 48px;
+    padding-top: 0;
 }
 
-.top-page h1 {
+.top-stage {
+    display: none;
+}
+
+.top-title-track {
+    padding: 20px max(20px, 50% - 340px) 16px;
+}
+
+.top-title {
+    width: max-content;
     margin: 0;
-    font-size: 28px;
-    line-height: 1.4;
+    font-size: min(12.6vw, 15vh, 72px);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.top-title span {
+    display: block;
+    overflow: hidden;
+}
+
+.top-title i {
+    display: inline-block;
+    font-style: normal;
+}
+
+@media (scripting: enabled) {
+    .top-scene:not(.plain) {
+        position: relative;
+        height: 100vh;
+    }
+
+    .top-scene:not(.plain) .top-stage {
+        position: sticky;
+        top: 0;
+        display: block;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .top-stage canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .top-scene:not(.plain) .top-title-track {
+        position: absolute;
+        inset: 0 0 34vh;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .top-scene:not(.plain) + main {
+        position: relative;
+        z-index: 2;
+        margin-top: -34vh;
+        background: var(--bg);
+        box-shadow: 0 0 0 100vmax var(--bg);
+        clip-path: inset(0 -100vmax);
+    }
+
+    .top-scene:not(.plain) + main > .top-section:first-child {
+        margin-top: 0;
+    }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .top-scene:not(.plain) {
+        height: 580vh;
+    }
+
+    .top-scene:not(.plain) .top-title {
+        position: sticky;
+        top: 20px;
+    }
+
+    .top-scene:not(.plain) .top-title span + span {
+        color: transparent;
+    }
+
+    .top-scene:not(.plain) .top-title i {
+        color: var(--text);
+        will-change: transform;
+    }
 }
 
 .top-section {
