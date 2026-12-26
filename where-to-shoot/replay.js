@@ -37,22 +37,22 @@ export function createReplay(svg, def) {
     for (const id of [...DEFENSE, ...ATTACK]) {
         const isA = ATTACK.includes(id);
         const g = el('g', { 'data-id': id }, svg);
-        const ring = el('circle', { r: 0.9, fill: 'none', 'stroke-width': 0.14, class: 'gv-pulse', style: 'display:none; stroke: var(--accent)' }, g);
+        const ring = el('circle', { r: 0.9, fill: 'none', 'stroke-width': 0.14, class: 'gv-pulse', stroke: '#ffffff', style: 'display:none' }, g);
         el('circle', { r: 0.55, fill: isA ? '#ffffff' : '#243a5e', stroke: isA ? '#1a1a1a' : '#ffffff', 'stroke-width': 0.08 }, g);
         nodes[id] = { g, ring };
     }
     const ballEl = el('circle', { r: 0.3, fill: '#f2a33a', stroke: '#1a1a1a', 'stroke-width': 0.06, style: 'pointer-events:none' }, svg);
     const act = el('g', { class: 'six-act', style: 'display:none' }, svg);
-    const actLine = el('polyline', { fill: 'none', 'stroke-width': 0.1, 'stroke-dasharray': '0.3 0.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke: var(--accent)' }, act);
-    const actHead = el('path', { d: 'M 0 0 L -0.5 -0.3 L -0.5 0.3 Z', style: 'fill: var(--accent)' }, act);
-    const actGhost = el('circle', { r: 0.55, fill: 'rgba(255,255,255,.25)', 'stroke-width': 0.1, 'stroke-dasharray': '0.22 0.16', style: 'stroke: var(--accent)' }, act);
+    const actLine = el('polyline', { fill: 'none', 'stroke-width': 0.1, 'stroke-dasharray': '0.3 0.2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', stroke: '#ffffff' }, act);
+    const actHead = el('path', { d: 'M 0 0 L -0.5 -0.3 L -0.5 0.3 Z', fill: '#ffffff' }, act);
+    const actGhost = el('circle', { r: 0.55, fill: 'rgba(255,255,255,.25)', 'stroke-width': 0.1, 'stroke-dasharray': '0.22 0.16', stroke: '#ffffff' }, act);
     const actBubble = el('g', {}, act);
     const actInner = el('g', {}, actBubble);
     let tapped = false;
-    const actTail = el('path', { stroke: '#ffffff', 'stroke-width': 0.08, 'stroke-linejoin': 'round', style: 'fill: var(--accent)' }, actInner);
-    const actRect = el('rect', { height: 1.4, rx: 0.45, stroke: '#ffffff', 'stroke-width': 0.08, style: 'fill: var(--accent)' }, actInner);
-    const actTailIn = el('path', { style: 'fill: var(--accent)' }, actInner);
-    const actText = el('text', { 'font-size': 0.6, 'font-weight': 700, fill: '#fff', 'text-anchor': 'middle', style: 'pointer-events:none' }, actInner);
+    const actTail = el('path', { stroke: '#ffffff', 'stroke-width': 0.08, 'stroke-linejoin': 'round', fill: '#ffffff' }, actInner);
+    const actRect = el('rect', { height: 1.4, rx: 0.45, stroke: '#ffffff', 'stroke-width': 0.08, fill: '#ffffff' }, actInner);
+    const actTailIn = el('path', { fill: '#ffffff' }, actInner);
+    const actText = el('text', { 'font-size': 0.6, 'font-weight': 700, fill: '#111111', 'text-anchor': 'middle', style: 'pointer-events:none' }, actInner);
     const maskId = `${svg.id}SpotMask`;
     const spotHoles = el('mask', { id: maskId }, el('defs', {}, svg));
     el('rect', { x: -10.5, y: -0.5, width: W, height: H, fill: '#ffffff' }, spotHoles);

@@ -99,9 +99,9 @@ function makeCourt(svg, onMove, start) {
     const hint = el('g', { style: 'pointer-events:none' }, svg);
     const callout = el('g', { class: 'gv-callout' }, hint);
     const bubble = el('g', {}, callout);
-    el('path', { d: 'M 0 0 L 0.5 -0.35 L 0.5 0.35 Z', fill: '#1a1a1a' }, bubble);
-    el('rect', { x: 0.45, y: -0.65, width: 4.1, height: 1.3, rx: 0.35, fill: '#1a1a1a' }, bubble);
-    const hintText = el('text', { x: 2.5, y: 0.2, 'font-size': 0.6, 'font-weight': 700, fill: '#fff', 'text-anchor': 'middle' }, callout);
+    el('path', { d: 'M 0 0 L 0.5 -0.35 L 0.5 0.35 Z', fill: '#ffffff' }, bubble);
+    el('rect', { x: 0.45, y: -0.65, width: 4.1, height: 1.3, rx: 0.35, fill: '#ffffff' }, bubble);
+    const hintText = el('text', { x: 2.5, y: 0.2, 'font-size': 0.6, 'font-weight': 700, fill: '#111111', 'text-anchor': 'middle' }, callout);
     hintText.textContent = '動かしてみて';
     function render() {
         const key = zoneKey(pos.x, pos.y);

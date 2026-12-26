@@ -21,7 +21,12 @@
 <body>
 <header class="site">
     <div class="inner">
-        <a href="./"><img class="header-icon" src="images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <a class="site-logo" href="./"><img class="header-icon" src="images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="#tools">ツール</a>
+            <a href="board/">掲示板</a>
+            <a href="#apps">アプリ</a>
+        </nav>
     </div>
 </header>
 <main>
@@ -29,16 +34,16 @@
     <p>データの力で、ハンドボールを今よりもっと楽しめる世界を目指しています。</p>
     <p>ロゴの「<span class="wordmark">h++</span>」にある「<span class="wordmark">++</span>」は、プログラミングで「1 増やす」を意味しており、ハンドボールを一歩前進させるという願いを込めています。</p>
 
-    <ul class="app-list">
+    <ul class="app-list" id="apps">
         <li>
             <a class="app-list-icon-link" href="handball-recorder/" aria-hidden="true" tabindex="-1"><img class="app-list-icon" src="handball-recorder/images/icon-180.png" alt="" width="64" height="64"></a>
             <div class="app-list-body">
                 <a href="handball-recorder/">ハンド記録（HandballRecorder）</a>
                 <p>試合中の記録から、試合後のサマリ・スタッツまで。</p>
-                <div class="app-list-cta">
-                    <a class="app-store" href="https://apps.apple.com/jp/app/id6762165079">App Store</a>
-                    <a class="app-store secondary" href="handball-recorder/demo/">アプリなしで試す</a>
-                </div>
+                <p class="app-list-cta">
+                    <a class="app-store-badge" href="https://apps.apple.com/jp/app/id6762165079"><img src="images/app-store-badge-ja.svg" alt="App Store からダウンロード" width="152" height="56"></a>
+                </p>
+                <p><a href="handball-recorder/demo/">アプリなしで試す</a></p>
                 <div class="links">
                     <a href="handball-recorder/privacy/">プライバシーポリシー</a>
                     <a href="handball-recorder/support/">サポート</a>
@@ -61,7 +66,7 @@
     <h2>ハンドボール掲示板</h2>
     <p>ハンドボールの困りごとや聞いてみたいこと、何でも書ける場所です。運営がアプリやツールで解決していきます。<a href="board/">掲示板を見る</a></p>
 
-    <section class="answer-pages">
+    <section class="answer-pages" id="tools">
         <h3>掲示板の質問に答えて作ったページ</h3>
         <ul class="board-list">
             <li>

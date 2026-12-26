@@ -16,14 +16,30 @@
 <body>
 <header class="site">
     <div class="inner">
-        <a href="../../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
-        <nav>
-            <a href="../support/">Support</a>
-            <a href="../../../handball-recorder/privacy/" hreflang="ja" lang="ja">日本語</a>
-            <a href="../../../de/handball-recorder/privacy/" hreflang="de" lang="de">Deutsch</a>
+        <a class="site-logo" href="../../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="Site">
+            <a href="../../../#tools" hreflang="ja">Tools</a>
+            <a href="../../../board/" hreflang="ja">Board</a>
+            <a href="../../../#apps" hreflang="ja" aria-current="true">Apps</a>
         </nav>
     </div>
 </header>
+<div class="page-nav">
+    <nav aria-label="Breadcrumb">
+        <ol>
+            <li><a href="../../../">Home</a></li>
+            <li><a href="../../../handball-recorder/">Handball Log</a></li>
+            <li aria-current="page">Privacy Policy</li>
+        </ol>
+    </nav>
+    <nav aria-label="Language">
+        <ul>
+            <li><a href="../../../handball-recorder/privacy/" hreflang="ja" lang="ja">日本語</a></li>
+            <li aria-current="true">English</li>
+            <li><a href="../../../de/handball-recorder/privacy/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+    </nav>
+</div>
 <main>
     <h1>Privacy Policy</h1>
     <p class="meta">Applies to: Handball Log (HandballRecorder) / the website hand-plus.com<br>Last updated: 8 November 2026</p>
@@ -111,7 +127,16 @@
     </ul>
 </main>
 <footer class="site">
-    &copy; Hand Plus
+    <p>
+        <a href="../../../handball-recorder/" hreflang="ja">Handball Log</a>
+        ·
+        <a href="../privacy/">Privacy</a>
+        ·
+        <a href="../support/">Support</a>
+        ·
+        <a href="../../../handball-recorder/licenses/" hreflang="ja">Open-source licenses</a>
+    </p>
+    <p>&copy; Hand Plus</p>
 </footer>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>

@@ -13,12 +13,23 @@
 <body>
 <header class="site">
     <div class="inner">
-        <a href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
-        <nav>
-            <a href="../support/">サポート</a>
+        <a class="site-logo" href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="../../#tools">ツール</a>
+            <a href="../../board/">掲示板</a>
+            <a href="../../#apps" aria-current="true">アプリ</a>
         </nav>
     </div>
 </header>
+<div class="page-nav">
+    <nav aria-label="パンくずリスト">
+        <ol>
+            <li><a href="../../">ホーム</a></li>
+            <li>シュート改善</li>
+            <li aria-current="page">プライバシーポリシー</li>
+        </ol>
+    </nav>
+</div>
 <main>
     <h1>プライバシーポリシー</h1>
     <p class="meta">対象: シュート改善（HandballFormAnalyzer）<br>最終更新日: 2026年10月18日</p>
@@ -73,7 +84,14 @@
     </ul>
 </main>
 <footer class="site">
-    &copy; ハンドプラス
+    <p>
+        <a href="../guide/">撮り方ガイド</a>
+        ・
+        <a href="../privacy/">プライバシー</a>
+        ・
+        <a href="../support/">サポート</a>
+    </p>
+    <p>&copy; ハンドプラス</p>
 </footer>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
 </body>
