@@ -13,13 +13,23 @@
 <body>
 <header class="site">
     <div class="inner">
-        <a href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
-        <nav>
-            <a href="../">ハンド記録</a>
-            <a href="../demo/">試合データデモ</a>
+        <a class="site-logo" href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="../../#tools">ツール</a>
+            <a href="../../board/">掲示板</a>
+            <a href="../../#apps" aria-current="true">アプリ</a>
         </nav>
     </div>
 </header>
+<div class="page-nav">
+    <nav aria-label="パンくずリスト">
+        <ol>
+            <li><a href="../../">ホーム</a></li>
+            <li><a href="../">ハンド記録</a></li>
+            <li aria-current="page">OSS ライセンス</li>
+        </ol>
+    </nav>
+</div>
 <main>
     <h1>OSS ライセンス</h1>
     <p class="meta">対象: ハンド記録の iOS アプリ／Android 版／このサイトの試合データデモ（WebAssembly）</p>
@@ -48,12 +58,15 @@
         X (<a href="https://x.com/handballballbal">@handballballbal</a>)
         ・
         Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>)
-        ・
+    </p>
+    <p>
         <a href="../">ハンド記録</a>
         ・
         <a href="../privacy/">プライバシー</a>
         ・
         <a href="../support/">サポート</a>
+        ・
+        <a href="../licenses/">OSS ライセンス</a>
     </p>
     <p>&copy; ハンドプラス</p>
 </footer>

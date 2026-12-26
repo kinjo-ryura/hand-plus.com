@@ -158,7 +158,7 @@ function prefectureStep(list) {
     const field = select("prefecture", "都道府県", [["", "選んでください"], ...PREFECTURES.map(([name]) => [name, name])]);
     const input = field.querySelector("select");
     input.value = answers.prefecture ?? "";
-    const next = el("button", { type: "button", class: "finder-button", onclick: () => answer("prefecture", input.value) }, "次へ");
+    const next = el("button", { type: "button", class: "finder-button primary", onclick: () => answer("prefecture", input.value) }, "次へ");
     next.disabled = !input.value;
     input.addEventListener("change", () => { next.disabled = !input.value; });
     return [
@@ -188,7 +188,7 @@ function selfStep(list) {
         el("p", { class: "finder-note" }, "答えなくても選べます。同じところがある選手には、そのことを添えます。"),
         position,
         hand,
-        el("p", {}, el("button", { type: "button", class: "finder-button", onclick: done }, "結果を見る")),
+        el("p", {}, el("button", { type: "button", class: "finder-button primary", onclick: done }, "結果を見る")),
         back(),
     ];
 }

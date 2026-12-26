@@ -29,12 +29,24 @@
 <body class="demo-page">
 <header class="site">
     <div class="inner">
-        <a href="../../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
-        <nav>
-            <a href="../../">ハンド記録</a>
+        <a class="site-logo" href="../../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="../../../#tools">ツール</a>
+            <a href="../../../board/">掲示板</a>
+            <a href="../../../#apps" aria-current="true">アプリ</a>
         </nav>
     </div>
 </header>
+<div class="page-nav">
+    <nav aria-label="パンくずリスト">
+        <ol>
+            <li><a href="../../../">ホーム</a></li>
+            <li><a href="../../">ハンド記録</a></li>
+            <li><a href="../../demo/list/">試合一覧</a></li>
+            <li aria-current="page">福井永平寺ブルーサンダー vs ブレイヴキングス刈谷</li>
+        </ol>
+    </nav>
+</div>
 <main data-demo data-match="2026-12-16-bluethunder-vs-bravekings" data-demo-base="../..">
     <div data-demo-heading></div>
 
@@ -46,15 +58,15 @@
     <div data-demo-result></div>
 
     <section class="demo-pitch">
-        <h2>アプリでもっと便利な機能を使おう</h2>
+        <h2><span class="phrase">アプリでもっと便利な</span><span class="phrase">機能を使おう</span></h2>
         <ul>
             <li>自分やチームの試合を<strong>記録</strong>（YouTube・撮った動画どちらでも）</li>
             <li>選手を絞った<strong>ハイライト</strong>を作って連続再生</li>
             <li>集計した<strong>スタッツ</strong>をワンタップで<strong>共有</strong></li>
         </ul>
         <p class="demo-cta">
-            <a class="app-store secondary" data-demo-app-open hidden>アプリで開く</a>
-            <a class="app-store" href="https://apps.apple.com/jp/app/id6762165079">App Store でインストール</a>
+            <a class="button" data-demo-app-open hidden>アプリで開く</a>
+            <a class="app-store-badge" href="https://apps.apple.com/jp/app/id6762165079"><img src="../../../images/app-store-badge-ja.svg" alt="App Store からダウンロード" width="152" height="56"></a>
         </p>
         <p class="demo-cta-note" data-demo-app-open-note hidden>アプリが開きませんでした。X のアプリ内ブラウザからは開けないため、ブラウザで開き直すと開けます。まだ入れていない方は上の App Store からどうぞ。</p>
     </section>
@@ -64,7 +76,8 @@
         X (<a href="https://x.com/handballballbal">@handballballbal</a>)
         ・
         Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>)
-        ・
+    </p>
+    <p>
         <a href="../../">ハンド記録</a>
         ・
         <a href="../../privacy/">プライバシー</a>

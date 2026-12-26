@@ -1,9 +1,10 @@
 .demo-page {
+    --faint: var(--muted);
     background: #f2f2f7;
 }
 
 .demo-page main {
-    padding-top: 12px;
+    padding-top: 4px;
 }
 
 .demo-video-wrap {
@@ -32,7 +33,7 @@
 }
 
 .match-list li {
-    padding: 10px 0;
+    padding: 8px 0;
     border-top: 1px solid var(--border);
 }
 
@@ -43,17 +44,16 @@
 .match-list .badge {
     display: inline-block;
     margin-left: 8px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent-dark);
-    font-size: 11px;
-    vertical-align: middle;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #f2f2f7;
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .demo-status {
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13px;
     padding: 24px 0;
     text-align: center;
 }
@@ -64,34 +64,29 @@
     border-radius: 12px;
     padding: 16px 20px;
     color: #a11;
-    font-size: 14px;
 }
 
 .demo-error .detail {
     display: block;
-    margin-top: 6px;
+    margin-top: 8px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .demo-card {
     background: #fff;
-    border-radius: 16px;
+    border-radius: 12px;
     padding: 16px;
     margin: 0 0 16px;
 }
 
 .demo-card > h2 {
-    font-size: 1.05rem;
     margin: 0 0 12px;
-    line-height: 1.4;
 }
 
 .section-label {
-    font-size: 1.05rem;
     margin: 0 0 8px;
     padding-left: 16px;
-    line-height: 1.4;
 }
 
 .section-label.with-note {
@@ -104,7 +99,7 @@
 
 .section-label .section-note {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     white-space: nowrap;
 }
@@ -136,16 +131,15 @@
 }
 
 .demo-title {
-    font-size: 1.25rem;
-    margin: 0 0 2px;
+    font-size: 20px;
+    margin: 0 0 4px;
     padding-left: 16px;
-    line-height: 1.4;
 }
 
 .demo-subtitle {
     color: var(--muted);
     font-size: 13px;
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     padding-left: 16px;
 }
 
@@ -160,7 +154,7 @@
     color: var(--muted);
     font-size: 13px;
     font-weight: 600;
-    padding: 14px 0 8px;
+    padding: 12px 0 8px;
 }
 
 .timeline .tl-goal {
@@ -168,7 +162,7 @@
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     gap: 12px;
-    padding: 10px 16px;
+    padding: 8px 16px;
     border-top: 1px solid var(--border);
 }
 
@@ -200,7 +194,7 @@
 
 .timeline .tl-check {
     flex-shrink: 0;
-    color: #007aff;
+    color: var(--link);
     font-size: 13px;
     font-weight: 700;
 }
@@ -225,31 +219,8 @@
     margin: 0 0 16px;
 }
 
-.play-all {
-    appearance: none;
-    border: 0;
-    border-radius: 999px;
-    padding: 10px 22px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition: opacity 0.12s ease, background 0.12s ease;
-}
-
-.play-all:hover:not(:disabled) {
-    opacity: 0.88;
-}
-
-.play-all:disabled {
-    background: #c7c7cc;
-    cursor: default;
-}
-
 .play-all.playing {
-    background: var(--accent-dark);
+    background: var(--link-dark);
 }
 
 .timeline .tl-scene {
@@ -257,7 +228,7 @@
     grid-template-columns: auto 1fr auto auto;
     align-items: center;
     gap: 8px;
-    padding: 10px 16px;
+    padding: 8px 16px;
     border-top: 1px solid var(--border);
     position: relative;
 }
@@ -272,15 +243,14 @@
 }
 
 .timeline .tl-scene.playing {
-    background: var(--accent-soft);
+    background: var(--brand-soft);
 }
 
 .timeline .tl-play {
     width: 1.1em;
     text-align: right;
-    color: var(--accent);
-    font-size: 12px;
-    line-height: 1.4;
+    color: var(--link);
+    font-size: 13px;
 }
 
 .timeline .tl-scene.tl-hint .tl-time,
@@ -292,13 +262,13 @@
     position: absolute;
     right: 16px;
     top: 50%;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--accent);
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--link);
     color: #fff;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.5;
     white-space: nowrap;
     pointer-events: none;
     transform: translateY(-50%);
@@ -318,29 +288,28 @@
 
 .timeline .tl-kind {
     flex-shrink: 0;
-    padding: 2px 8px;
-    border-radius: 999px;
+    padding: 0 8px;
+    border-radius: 4px;
     background: #f2f2f7;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
 }
 
 .timeline .tl-kind.goal {
-    background: var(--accent-soft);
-    color: var(--accent-dark);
+    background: var(--brand-soft);
+    color: var(--text);
 }
 
 table.stat-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 15px;
 }
 
 table.stat-table th,
 table.stat-table td {
-    padding: 7px 4px;
+    padding: 8px 4px;
 }
 
 table.stat-table thead th {
@@ -375,6 +344,12 @@ table.stat-table tbody td {
     font-feature-settings: "tnum";
 }
 
+@media (min-width: 360px) {
+    table.stat-table tbody td {
+        white-space: nowrap;
+    }
+}
+
 table.stat-table tbody tr:not(:last-child) th,
 table.stat-table tbody tr:not(:last-child) td {
     border-bottom: 1px solid var(--border);
@@ -382,15 +357,13 @@ table.stat-table tbody tr:not(:last-child) td {
 
 .demo-pitch {
     background: #fff;
-    border-radius: 16px;
-    padding: 20px 16px;
+    border-radius: 12px;
+    padding: 24px 16px;
     margin: 24px 0 8px;
 }
 
 .demo-pitch h2 {
-    font-size: 1.05rem;
     margin: 0 0 8px;
-    line-height: 1.4;
 }
 
 .demo-pitch ul {
@@ -401,9 +374,8 @@ table.stat-table tbody tr:not(:last-child) td {
 
 .demo-pitch li {
     position: relative;
-    padding: 8px 0 8px 18px;
+    padding: 8px 0 8px 16px;
     border-bottom: 1px solid var(--border);
-    font-size: 14px;
 }
 
 .demo-pitch li:last-child {
@@ -413,23 +385,22 @@ table.stat-table tbody tr:not(:last-child) td {
 .demo-pitch li::before {
     content: "";
     position: absolute;
-    left: 2px;
+    left: 0;
     top: 50%;
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--text);
     transform: translateY(-50%);
 }
 
 .demo-pitch strong {
-    color: var(--accent-dark);
+    background: var(--marker);
     font-weight: 700;
 }
 
 .demo-cta {
-    margin: 20px 0 4px;
-    text-align: center;
+    margin: 24px 0 0;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -441,10 +412,9 @@ table.stat-table tbody tr:not(:last-child) td {
 }
 
 .demo-cta-note {
-    margin: 10px auto 0;
+    margin: 12px auto 0;
     max-width: 34em;
-    font-size: 0.9rem;
-    line-height: 1.7;
+    font-size: 13px;
     color: var(--muted);
     text-align: center;
 }

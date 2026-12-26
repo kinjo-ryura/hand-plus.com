@@ -21,13 +21,23 @@
 <body class="install-page">
 <header class="site">
     <div class="inner">
-        <a href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
-        <nav>
-            <a href="../">ハンド記録</a>
-            <a href="../support/">サポート</a>
+        <a class="site-logo" href="../../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="../../#tools">ツール</a>
+            <a href="../../board/">掲示板</a>
+            <a href="../../#apps" aria-current="true">アプリ</a>
         </nav>
     </div>
 </header>
+<div class="page-nav">
+    <nav aria-label="パンくずリスト">
+        <ol>
+            <li><a href="../../">ホーム</a></li>
+            <li><a href="../">ハンド記録</a></li>
+            <li aria-current="page">Android 版</li>
+        </ol>
+    </nav>
+</div>
 <main>
     <section class="hero">
         <img class="app-icon" src="../images/icon-180.png" alt="ハンド記録 アプリアイコン" width="120" height="120">
@@ -40,13 +50,13 @@
     <section class="feature">
         <h2>APK をダウンロードする</h2>
         <p class="cta">
-            <a class="app-store" href="https://github.com/kinjo-ryura/handball-recorder-android/releases/latest/download/handball-recorder-android.apk">APK をダウンロード</a>
+            <a class="button primary" href="https://github.com/kinjo-ryura/handball-recorder-android/releases/latest/download/handball-recorder-android.apk">APK をダウンロード</a>
         </p>
         <p>このとき、ブラウザが「この種類のファイルはお使いのデバイスに害を及ぼす可能性があります」といった確認を出すことがあります。<strong>「OK」</strong>または<strong>「保持する」</strong>を選んでダウンロードを続けてください。</p>
     </section>
 
     <section class="feature">
-        <h2>提供元不明のアプリを許可する</h2>
+        <h2><span><span class="phrase">提供元不明の</span><span class="phrase">アプリを許可する</span></span></h2>
         <p>ダウンロード完了の通知にある<strong>「開く」</strong>を押します。</p>
         <ol>
             <li>「セキュリティ上の理由から、この提供元の不明なアプリをインストールすることはできません」というダイアログが出ます</li>
@@ -81,10 +91,15 @@
         X (<a href="https://x.com/handballballbal">@handballballbal</a>)
         ・
         Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>)
+    </p>
+    <p>
+        <a href="../">ハンド記録</a>
         ・
         <a href="../privacy/">プライバシー</a>
         ・
         <a href="../support/">サポート</a>
+        ・
+        <a href="../licenses/">OSS ライセンス</a>
     </p>
     <p>&copy; ハンドプラス</p>
 </footer>
