@@ -14,9 +14,10 @@ const ready = WebAssembly.instantiateStreaming(fetch("motion.wasm")).then(({ ins
     answer(wasm.begin());
 });
 
-self.onmessage = async ({ data: { orders, seconds } }) => {
+self.onmessage = async ({ data: { orders, seconds, from } }) => {
     try {
         await ready;
+        if (from !== undefined) wasm.back(from);
         const text = new TextEncoder().encode(JSON.stringify(orders)), at = wasm.room(text.length);
         new Uint8Array(wasm.memory.buffer, at, text.length).set(text);
         const body = answer(wasm.more(at, text.length, seconds));

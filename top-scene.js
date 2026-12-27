@@ -15,8 +15,10 @@
     const PEOPLE = 14;
     const KEEPERS = [0, 7];
     const SERIES = PEOPLE * BONES.length * 3;
-    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 2;
-    const CHUNK = 0.2, SPARE = 0.3;
+    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, HEAD = 4;
+    const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
+    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, SHOWN = 0.42;
+    const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
     const OURS = [
         ["near_high", "far_low", "ユーゴ（左サイドに預ける）"],
         ["far_high", "far_high", "すぐ打つ（右バック）"],
@@ -115,9 +117,39 @@
         ];
         const next = STOPS.findIndex((v) => v >= p), n = Math.max(0, (next < 0 ? 3 : next) - 1);
         const s = ease(clamp((p - STOPS[n]) / (STOPS[n + 1] - STOPS[n])));
-        return Object.fromEntries(Object.keys(views[n]).map((k) => [k, lerp(views[n][k], views[n + 1][k], s)]));
+        return blend(views[n], views[n + 1], s);
     }
 
+    const blend = (a, b, s) => Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], s)]));
+    let shot, focus = 0, behind = 0, speed = 1;
+    const joint = (who, name) => {
+        const i = (who * BONES.length + BONES.indexOf(name)) * 3;
+        return motion.now.subarray(i, i + 3);
+    };
+    function gaze(from, to, focal, lift) {
+        const d = from.map((v, i) => v - to[i]), far = Math.hypot(...d);
+        return {
+            yaw: Math.atan2(d[1], d[0]) / DEGREE, pitch: Math.asin(d[2] / far) / DEGREE, far,
+            x: to[0], y: to[1], z: to[2], lift, tele: focal / lensOf(), aside: 0,
+        };
+    }
+    function ownView() {
+        const [x, y, z] = joint(shot.blue ? shot.who : KEEPERS[0], "head"), to = shot.blue ? [0, 10, 1] : [...shot.spot, 1.2];
+        const from = mix([x, y], to, 0.15 / Math.hypot(to[0] - x, to[1] - y));
+        return gaze([...from, z + 0.05], to, Math.min(width * 1.65, height * 1.35), shot.blue ? 0.42 : 0.46);
+    }
+    function backView() {
+        if (!shot.blue) {
+            const across = Math.min(width * 0.7, height * 0.55);
+            return gaze([48.6, 10, 3.6], [40, 10, 1], across * 3, 0.5);
+        }
+        const [x, y] = shot.spot, far = Math.hypot(x, y - 10), u = [x / far, (y - 10) / far], side = y < 10 ? 0.8 : -0.8;
+        return gaze([x + u[0] * 4.5 - u[1] * side, y + u[1] * 4.5 + u[0] * side, 2.7], [0, 10, 1], Math.min(width * 1.9, height * 1.1), 0.4);
+    }
+    function view(p) {
+        const from = viewAt(p);
+        return shot ? blend(from, blend(ownView(), backView(), ease(behind)), ease(focus)) : from;
+    }
     let eye, right, ahead, up, focal, middle, level;
     function aim(view) {
         const sy = Math.sin(view.yaw * DEGREE), cy = Math.cos(view.yaw * DEGREE);
@@ -451,7 +483,15 @@
         const [bx, by, bz] = motion.ball;
         const all = [...Array(PEOPLE)].map((_, who) => {
             const { seen, foot } = poseOf(who, rise);
-            return { foot, deep: seen.belly.deep, draw: () => person(seen, teams[who < 7 ? 0 : 1], look) };
+            const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i]));
+            return {
+                foot, deep: seen.belly.deep,
+                draw() {
+                    ctx.globalAlpha = alpha * clamp((gap - 0.5) / 0.9);
+                    person(seen, teams[who < 7 ? 0 : 1], look);
+                    ctx.globalAlpha = alpha;
+                },
+            };
         });
         ctx.globalAlpha = alpha * rise;
         for (const { foot } of all) shadow(...foot, 0.25);
@@ -476,17 +516,25 @@
     }
 
     function draw(p, alpha) {
-        const step = (a, b) => ease(clamp((p - a) / (b - a)));
+        const made = lerp(p, 1, focus), step = (a, b) => ease(clamp((made - a) / (b - a)));
         const look = {
             rise: step(0.05, 0.22), thick: step(0.27, 0.45), shade: step(0.4, 0.56),
             grid: step(0.06, 0.26), weave: step(0.29, 0.52), stripe: step(0.35, 0.53),
         };
-        aim(viewAt(p));
+        aim(view(p));
         ctx.clearRect(0, 0, width, height);
         court(look);
         goals(look, false);
         if (motion) players(look, alpha);
         goals(look, true);
+        const dim = ease(focus) * (1 - ease(behind));
+        if (dim > 0.01) {
+            const shade = ctx.createRadialGradient(middle, level, height * 0.12, middle, level, Math.hypot(width, height) * 0.62);
+            shade.addColorStop(0, "rgba(16, 30, 48, 0)");
+            shade.addColorStop(1, `rgba(16, 30, 48, ${0.62 * dim})`);
+            ctx.fillStyle = shade;
+            ctx.fillRect(0, 0, width, height);
+        }
     }
 
     const rows = [...title.children].map((row) => {
@@ -497,7 +545,8 @@
     const ROWS_AT = [[-1, 0], [0.07, 0.2], [0.25, 0.4]];
     const panel = document.getElementById("moves");
     function write(p) {
-        panel.inert = !motion || p < 0.42;
+        panel.inert = !motion || p < SHOWN || !!shot;
+        title.style.opacity = 1 - clamp(focus * 1.5);
         rows.forEach((letters, i) => {
             const [from, to] = ROWS_AT[i], done = clamp((p - from) / (to - from)) * (letters.length + 1.5);
             letters.forEach((letter, n) => {
@@ -511,32 +560,44 @@
     const moves = [...attack.querySelectorAll("[data-move]")];
     const worker = new Worker("motion-worker.js");
     const laps = [0, 0];
-    let playing = false, ours = true, tried = false, waiting = false, mine = false, wall, chosen, sent;
+    let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = false, chosen;
     function next() {
-        if (ours && chosen && !sent) return ["far_low", "near_high", chosen.dataset.move];
         if (playing) return;
-        if (!ours && tried) return SURE;
-        tried = true;
+        if (!ours && tried < Infinity) return SURE;
+        tried = gone + frames.length;
         if (!ours) return THEIRS[laps[1]++ % THEIRS.length];
         if (!mine && !calm.matches) return OURS[laps[0]++ % OURS.length];
     }
-    function ask(seconds) {
-        const now = ours ? "6-0" : defense.querySelector("input:checked").value, move = next(), what = [];
-        if (now !== wall) what.push({ do: "formation", side: "defense", name: now });
+    function ask(seconds, blue, move, from) {
+        const orders = [{ do: "formation", side: "defense", name: blue ? "6-0" : defense.querySelector("input:checked").value }];
         if (move) {
             const [aim, guard, name] = move;
-            what.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: ours ? "white" : "black" });
+            orders.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black" });
         }
-        wall = now;
-        sent = true;
-        waiting = true;
-        worker.postMessage({ orders: what, seconds });
+        send(orders, seconds, from);
+    }
+    function send(orders, seconds, from) {
+        if (motion && from !== undefined) {
+            from = Math.min(from, gone + frames.length);
+            frames.length = from - gone;
+            stale = waiting;
+        }
+        waiting++;
+        worker.postMessage({ orders, seconds, from });
+    }
+    function press(move) {
+        const from = Math.ceil((t + LEAD) * RATE);
+        mine = true;
+        tried = Infinity;
+        ask(CHUNK, !attack.hidden, move, from);
     }
     worker.onmessage = ({ data }) => {
         if (data.error) return fail();
-        waiting = false;
+        waiting--;
+        if (stale > 0) return void stale--;
         const all = new Float32Array(data.body), was = ours;
-        for (let i = NOW; i < all.length; i += POINTS + NOW) {
+        frames.length = all[0] - gone;
+        for (let i = HEAD; i < all.length; i += POINTS + NOW) {
             const one = all.subarray(i, i + POINTS + NOW);
             for (let k = 0; k < POINTS; k += 3) {
                 one[k] = 40 - one[k];
@@ -544,8 +605,8 @@
             }
             frames.push(one);
         }
-        [ours, playing] = [all[0] === 1, all[1] === 1];
-        if (ours !== was) tried = false;
+        [ours, playing] = [all[1] === 1, all[2] === 1];
+        if (ours !== was) tried = Infinity;
         if (motion) return;
         motion = { now: new Float32Array(SERIES), ball: [0, 0, 0], centre: [] };
         run();
@@ -554,11 +615,13 @@
     function fail() {
         cancelAnimationFrame(asked);
         scene.classList.add("plain");
+        shot = undefined;
+        focus = 0;
+        corners.hidden = true;
         write(1);
     }
     function choose(button) {
         chosen = button;
-        sent = false;
         for (const one of moves) one.setAttribute("aria-pressed", one === button);
     }
     function follow() {
@@ -567,19 +630,68 @@
             attack.hidden = !blue;
             defense.hidden = !attack.hidden;
             choose();
-        } else if (chosen && sent && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
+        } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
     }
-    const resting = () => calm.matches && !chosen && !attack.hidden;
+    const corners = document.getElementById("corners"), spots = [...corners.children];
+    function turn(phase) {
+        shot.phase = phase;
+        shot.since = 0;
+    }
+    function watch(dt) {
+        const n = Math.floor(t * RATE), jump = calm.matches ? 100 : 1;
+        if (!shot) {
+            const soon = frames.slice(n + 1 - gone, n + 1 + SOON - gone).findIndex((one) => one[POINTS + 2] > 0);
+            if (soon < 0 || !mine || p < SHOWN) return;
+            const start = n + 1 + soon, [white, , number] = frame(start).subarray(POINTS), blue = white === 1;
+            const who = KEEPERS[blue ? 0 : 1] + number;
+            shot = { phase: "aim", since: 0, blue, who, start, picked: false, spot: [...joint(who, "head").subarray(0, 2)] };
+            corners.setAttribute("aria-label", blue ? "狙う隅" : "キーパーが止めに行く隅");
+            corners.classList.toggle("mouth", !blue);
+            for (const spot of spots) spot.setAttribute("aria-pressed", false);
+        }
+        shot.since += dt;
+        const { phase, since } = shot;
+        if (phase === "aim" && n + NEXT > shot.start && frame(n + NEXT)[POINTS + 2] === 0) turn("watch");
+        else if (phase === "watch" && (frame(n)[POINTS] === 1) !== shot.blue) turn("over");
+        else if ((phase === "over" && since > 0.9) || (phase === "watch" && since > 5) || p < SHOWN) shot.phase = "leave";
+        if (phase === "aim" || phase === "watch") shot.spot = mix(shot.spot, joint(shot.who, "head"), 1 - 0.9 ** (dt * 60));
+        if (phase === "watch" && !waiting) behind = clamp(behind + dt * jump * 1.6);
+        const pace = phase === "aim" ? SLOW : phase !== "watch" ? 1 : behind < 1 ? PULL : WATCH;
+        speed = lerp(speed, pace, 1 - 0.8 ** (dt * 60));
+        focus = clamp(focus + dt * jump * (phase === "leave" ? -0.8 : 1.7));
+        if (focus > 0) return;
+        shot = undefined;
+        behind = 0;
+        speed = 1;
+    }
+    function place() {
+        corners.hidden = !shot || focus < 0.9 || !(shot.phase === "aim" || (shot.phase === "watch" && shot.picked && shot.since < 0.35));
+        if (corners.hidden) return;
+        const across = Math.min(width * 0.76, height * 0.5);
+        const [a, b] = shot.blue ? [project([0, 8.5, 2]), project([0, 11.5, 0])]
+            : [{ x: (width - across) / 2, y: level - across / 3 }, { x: (width + across) / 2, y: level + across / 3 }];
+        Object.assign(corners.style, { left: a.x + "px", top: a.y + "px", width: b.x - a.x + "px", height: b.y - a.y + "px" });
+    }
+    spots.forEach((spot, i) => spot.addEventListener("click", () => {
+        if (shot?.phase !== "aim") return;
+        shot.picked = true;
+        turn("watch");
+        spot.setAttribute("aria-pressed", true);
+        const [ours, theirs] = shot.blue ? ["aim", "guard"] : ["guard", "aim"];
+        const orders = [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: CORNERS[Math.floor(Math.random() * CORNERS.length)] }];
+        send(orders, CHUNK, Math.max(shot.start + 1, Math.floor(t * RATE) + NEXT));
+    }));
+    const resting = () => calm.matches && !chosen && !attack.hidden && !shot;
     for (const one of moves) {
         one.addEventListener("click", () => {
-            mine = true;
             choose(one);
+            press(["far_low", "near_high", one.dataset.move]);
             if (calm.matches) run();
         });
     }
-    defense.addEventListener("change", () => (mine = true));
+    defense.addEventListener("change", () => press());
 
     let p, before, asked, shown = 0;
     function tick(now) {
@@ -587,10 +699,11 @@
         before = now;
         p = p === undefined ? to : p + (to - p) * (1 - 0.82 ** (dt * 60));
         if (motion) {
-            t = Math.min(held(), t + dt);
+            watch(dt);
+            t = Math.min(held(), t + dt * speed);
             shown += dt;
-            if (!waiting && held() - t < SPARE) ask(panel.inert ? 1 : CHUNK);
-            pose(dt);
+            if (!waiting && held() - t < SPARE) ask(p < SHOWN ? 1 : CHUNK, ours, next());
+            pose(dt * speed);
             follow();
             const past = Math.floor(t * RATE) - 1 - gone;
             if (past > 50) {
@@ -600,6 +713,7 @@
         }
         write(p);
         draw(p, clamp(shown / 0.4));
+        place();
         if (!resting()) asked = requestAnimationFrame(tick);
     }
     let near = true;
@@ -626,5 +740,5 @@
     }).observe(scene);
     calm.addEventListener("change", run);
 
-    ask(1);
+    ask(1, ours, next());
 })();
