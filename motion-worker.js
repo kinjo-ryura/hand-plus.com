@@ -1,0 +1,27 @@
+"use strict";
+
+let wasm;
+
+function answer(at) {
+    const view = new DataView(wasm.memory.buffer, at), size = view.getUint32(4, true);
+    const body = wasm.memory.buffer.slice(at + 8, at + 8 + size);
+    if (!view.getUint32(0, true)) throw new Error(new TextDecoder().decode(body));
+    return body;
+}
+
+const ready = WebAssembly.instantiateStreaming(fetch("motion.wasm")).then(({ instance }) => {
+    wasm = instance.exports;
+    answer(wasm.begin());
+});
+
+self.onmessage = async ({ data: { orders, seconds } }) => {
+    try {
+        await ready;
+        const text = new TextEncoder().encode(JSON.stringify(orders)), at = wasm.room(text.length);
+        new Uint8Array(wasm.memory.buffer, at, text.length).set(text);
+        const body = answer(wasm.more(at, text.length, seconds));
+        self.postMessage({ body }, [body]);
+    } catch (error) {
+        self.postMessage({ error: String(error) });
+    }
+};
