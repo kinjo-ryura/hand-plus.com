@@ -451,11 +451,6 @@ footer.site {
     background: var(--bg-soft);
 }
 
-.top-section .top-tool-origin {
-    color: var(--faint);
-    font-size: 13px;
-}
-
 .top-topics {
     margin: 16px 0;
     padding: 0;

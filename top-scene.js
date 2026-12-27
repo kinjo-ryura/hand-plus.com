@@ -10,12 +10,13 @@
     const ctx = canvas.getContext("2d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-    const JOINTS = ["hips", "neck", "head", "shoulder0", "shoulder1", "elbow0", "elbow1", "hand0", "hand1", "hip0", "hip1",
-        "knee0", "knee1", "ankle0", "ankle1", "heel0", "heel1", "toe0", "toe1"];
+    const BONES = [["hip0"], ["hip1", 0], ["shoulder0", 0], ["shoulder1", 2], ["head", 2], ["elbow0", 2], ["elbow1", 3], ["hand0", 5],
+        ["hand1", 6], ["knee0", 0], ["knee1", 1], ["heel0"], ["heel1"], ["toe0", 11], ["toe1", 12]];
     const PEOPLE = 14;
     const KEEPERS = [0, 7];
-    const SERIES = (PEOPLE * JOINTS.length + 1) * 3;
-    const STILL_AT = 6.5;
+    const SERIES = PEOPLE * BONES.length * 3;
+    const BALL = 4;
+    const STILL_AT = 6.9;
 
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const lerp = (a, b, s) => a + (b - a) * s;
@@ -49,43 +50,73 @@
     }
 
     let motion;
-    function decode({ fps, frames, steps }) {
-        const at = new Float32Array(frames * SERIES);
-        for (let s = 0, i = 0; s < SERIES; s++) {
-            for (let f = 0, v = 0; f < frames; f++) at[f * SERIES + s] = (v += steps[i++]) / 100;
-        }
+    function unpack(text) {
+        let i = 0;
+        const letter = () => {
+            const c = text.charCodeAt(i++);
+            return c - (c > 92 ? 36 : 35);
+        };
+        const next = () => {
+            if (text[i] !== "!") return letter() - 45;
+            i++;
+            const high = letter();
+            return high * 91 + letter() - 4140;
+        };
+        return (count) => {
+            let v = 0;
+            return Float32Array.from({ length: count }, () => (v += next()) / 100);
+        };
+    }
+    function decode({ seconds, frames, people, ball }) {
+        const at = new Float32Array(frames * SERIES), track = unpack(people), flight = unpack(ball);
+        BONES.forEach(([, base], bone) => {
+            for (let who = 0; who < PEOPLE; who++) {
+                for (let axis = 0; axis < 3; axis++) {
+                    const one = track(frames), to = (who * BONES.length + bone) * 3 + axis;
+                    const from = base === undefined ? -1 : (who * BONES.length + base) * 3 + axis;
+                    for (let f = 0; f < frames; f++) at[f * SERIES + to] = one[f] + (from < 0 ? 0 : at[f * SERIES + from]);
+                }
+            }
+        });
+        const flown = [0, 1, 2].map(() => flight(frames * BALL));
         const raw = [...Array(frames)].map((_, f) => [0, 1].map((axis) => {
             let sum = 0;
             for (let who = 0; who < PEOPLE; who++) {
-                if (!KEEPERS.includes(who)) sum += at[f * SERIES + who * JOINTS.length * 3 + axis];
+                if (!KEEPERS.includes(who)) sum += at[f * SERIES + who * BONES.length * 3 + axis];
             }
-            return sum / (PEOPLE - KEEPERS.length) * 0.55 + at[(f + 1) * SERIES - 3 + axis] * 0.45;
+            return sum / (PEOPLE - KEEPERS.length) * 0.55 + flown[axis][f * BALL] * 0.45;
         }));
-        const reach = Math.round(fps * 1.1);
+        const reach = Math.round(frames / seconds * 1.1);
         const centres = raw.map((_, f) => {
             let sum = 0, x = 0, y = 0;
             for (let k = -reach; k <= reach; k++) {
-                const w = Math.cos(k / reach * 1.5) ** 2;
-                const near = raw[Math.min(frames - 1, Math.max(0, f + k))];
+                const w = Math.cos(k / reach * 1.5) ** 2, near = raw[(f + k + frames) % frames];
                 sum += w;
                 x += near[0] * w;
                 y += near[1] * w;
             }
             return [x / sum, y / sum];
         });
-        return { fps, frames, at, centres, now: new Float32Array(SERIES), end: (frames - 1) / fps };
+        return { seconds, frames, at, flown, centres, now: new Float32Array(SERIES), ball: [0, 0, 0] };
     }
-    function frameAt(t) {
-        const x = t * motion.fps, f = Math.min(motion.frames - 2, Math.floor(x)), s = x - f;
-        for (let i = 0, a = f * SERIES, b = a + SERIES; i < SERIES; i++) {
-            motion.now[i] = lerp(motion.at[a + i], motion.at[b + i], s);
+    function between(t, count) {
+        const x = t / motion.seconds * count, f = Math.floor(x);
+        return [f % count, x - f];
+    }
+    function pose(t) {
+        const { frames, at, flown, now, ball } = motion, [f, s] = between(t, frames);
+        const [a, b, c, d] = [-1, 0, 1, 2].map((k) => (f + k + frames) % frames * SERIES);
+        for (let i = 0; i < SERIES; i++) {
+            const p = at[a + i], q = at[b + i], r = at[c + i], u = at[d + i];
+            now[i] = q + 0.5 * s * (r - p + s * (2 * p - 5 * q + 4 * r - u + s * (3 * (q - r) + u - p)));
         }
-        return motion.now;
+        const count = frames * BALL, [n, m] = between(t, count);
+        flown.forEach((one, axis) => (ball[axis] = lerp(one[n], one[(n + 1) % count], m)));
     }
     function centreAt(t) {
         if (!motion) return [8, 10];
-        const x = t * motion.fps, f = Math.min(motion.frames - 2, Math.floor(x));
-        return mix(motion.centres[f], motion.centres[f + 1], x - f);
+        const [f, s] = between(t, motion.frames);
+        return mix(motion.centres[f], motion.centres[(f + 1) % motion.frames], s);
     }
 
     const DEGREE = Math.PI / 180;
@@ -106,10 +137,11 @@
         };
     }
     function viewAt(p, t) {
+        const side = (centreAt(t)[0] - 20) / 12, low = wide ? ((side + 1) / 2) ** 2 : 0;
         const views = [
-            { yaw: 0, pitch: 89, far: 33, x: 15.5, y: 10, z: 0, lift: wide ? 0.7 : 0.5, tele: wide ? 0.62 : 1, aside: 0 },
-            { yaw: 4, pitch: 48, far: 25, x: 11.5, y: 10, z: 0.4, lift: 0.5, tele: wide ? 0.8 : 1, aside: 0 },
-            { yaw: 17, pitch: 17, far: 18, x: 8, y: 10, z: 0.9, lift: 0.42, tele: 1, aside: 0 },
+            { yaw: 0, pitch: 89, far: 33, x: wide ? 23.5 + 8 * side : 20 + 4.5 * side, y: 10, z: 0, lift: wide ? 0.65 - 0.05 * side : 0.5, tele: wide ? 0.62 : 1, aside: 0 },
+            { yaw: 4, pitch: 48, far: 25, x: 20 + 8.5 * side + 3.5 * low, y: 10, z: 0.4, lift: 0.5, tele: wide ? 0.8 : 1, aside: 0 },
+            { yaw: 17, pitch: 17, far: 18, x: 20 + 12 * side + 1.5 * low, y: 10, z: 0.9, lift: 0.42, tele: 1, aside: 0 },
             besideView(t),
         ];
         const next = STOPS.findIndex((v) => v >= p), n = Math.max(0, (next < 0 ? 3 : next) - 1);
@@ -217,8 +249,8 @@
             lines(grid, "#cfd9e4", 0.01);
         }
         lines(MARKS, "#5d6977", 0.05);
-        for (const x of [0, 40]) goal(x, look);
     }
+    const goals = (look, front) => [0, 40].filter((x) => (x ? eye[0] > 40 : eye[0] < 0) === front).forEach((x) => goal(x, look));
 
     function block([a, b, half, color, edge]) {
         const lo = a.map((v, i) => Math.min(v, b[i]) - half[i]), hi = a.map((v, i) => Math.max(v, b[i]) + half[i]);
@@ -360,18 +392,25 @@
     ];
     const BETWEEN = [["waist0", "hip0", "shoulder0", 0.18], ["waist1", "hip1", "shoulder1", 0.18], ["low", "hips", "neck", 0.25],
         ["high", "hips", "neck", 0.8], ["chest", "hips", "neck", 0.5], ["throat", "neck", "head", 0.3], ["belly", "hips", "neck", 0.4]];
-    const DOTS = JOINTS.slice(3).filter((name) => !name.startsWith("heel"));
+    const DOTS = ["shoulder", "elbow", "hand", "hip", "knee", "ankle", "toe"].flatMap((name) => [name + 0, name + 1]);
     const TEAMS = [
         { main: "#1f6fd1", deep: "#164f97", light: "#7db4f5" },
         { main: "#4a5562", deep: "#333c47", light: "#a3afbc" },
     ];
 
-    function poseOf(now, who, rise) {
-        const real = {}, seen = {}, first = who * JOINTS.length * 3, foot = [now[first], now[first + 1]];
-        JOINTS.forEach((name, i) => {
-            const n = first + i * 3;
-            real[name] = [lerp(foot[0], now[n], rise), lerp(foot[1], now[n + 1], rise), now[n + 2] * rise];
-        });
+    function ankle(heel, toe) {
+        const along = toe.map((v, i) => v - heel[i]), long = Math.hypot(...along), u = along.map((v) => v / long);
+        const flat = Math.hypot(u[0], u[1]), up = [-u[0] * u[2] / flat, -u[1] * u[2] / flat, flat];
+        return heel.map((v, i) => v + 0.06 * u[i] + 0.07 * up[i]);
+    }
+    function poseOf(who, rise) {
+        const { now } = motion, real = {}, seen = {}, first = who * BONES.length * 3;
+        BONES.forEach(([name], i) => (real[name] = [...now.subarray(first + i * 3, first + i * 3 + 3)]));
+        real.hips = mix(real.hip0, real.hip1, 0.5);
+        real.neck = mix(real.shoulder0, real.shoulder1, 0.5);
+        for (const side of [0, 1]) real["ankle" + side] = ankle(real["heel" + side], real["toe" + side]);
+        const foot = real.hips.slice(0, 2);
+        for (const name in real) real[name] = [lerp(foot[0], real[name][0], rise), lerp(foot[1], real[name][1], rise), real[name][2] * rise];
         for (const [name, a, b, s] of BETWEEN) real[name] = mix(real[a], real[b], s);
         for (const name in real) seen[name] = project(real[name]);
         return { seen, foot };
@@ -428,7 +467,7 @@
         ctx.fillStyle = "rgba(20, 40, 70, 0.16)";
         ctx.fill();
     }
-    function players(now, look, alpha) {
+    function players(look, alpha) {
         const { rise, thick, shade } = look;
         const teams = TEAMS.map((team) => {
             const bone = tint(team.light, team.main, Math.min(1, thick * 3));
@@ -440,9 +479,9 @@
                 }),
             };
         });
-        const [bx, by, bz] = now.subarray(SERIES - 3);
+        const [bx, by, bz] = motion.ball;
         const all = [...Array(PEOPLE)].map((_, who) => {
-            const { seen, foot } = poseOf(now, who, rise);
+            const { seen, foot } = poseOf(who, rise);
             return { foot, deep: seen.belly.deep, draw: () => person(seen, teams[who < 7 ? 0 : 1], look) };
         });
         ctx.globalAlpha = alpha * rise;
@@ -476,7 +515,12 @@
         aim(viewAt(p, t));
         ctx.clearRect(0, 0, width, height);
         court(look);
-        if (motion) players(frameAt(t), look, alpha);
+        goals(look, false);
+        if (motion) {
+            pose(t);
+            players(look, alpha);
+        }
+        goals(look, true);
     }
 
     const rows = [...title.children].map((row) => {
@@ -495,22 +539,17 @@
     }
 
     const scrolled = () => clamp(-scene.getBoundingClientRect().top / Math.max(1, scene.offsetHeight - height));
-    let p, t = 0, before, asked, first = true;
+    let p, t = 0, before, asked, shown = 0;
     function tick(now) {
         const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = scrolled();
         before = now;
         p = p === undefined ? to : p + (to - p) * (1 - 0.82 ** (dt * 60));
         if (motion) {
-            t += dt;
-            if (t >= motion.end) {
-                t = 0;
-                first = false;
-            }
+            t = (t + dt) % motion.seconds;
+            shown += dt;
         }
-        const start = clamp(t / 0.4), stop = motion ? clamp((motion.end - t) / 0.4) : 1;
-        canvas.style.opacity = first ? stop : Math.min(start, stop);
         write(p);
-        draw(p, t, first ? start : 1);
+        draw(p, t, clamp(shown / 0.4));
         asked = requestAnimationFrame(tick);
     }
     let near = true;
@@ -519,9 +558,8 @@
         if (scene.classList.contains("plain")) return;
         before = undefined;
         if (calm.matches) {
-            canvas.style.opacity = 1;
             write(1);
-            draw(1, motion ? Math.min(STILL_AT, motion.end) : 0, 1);
+            draw(1, STILL_AT, 1);
         } else if (near) {
             asked = requestAnimationFrame(tick);
         }
