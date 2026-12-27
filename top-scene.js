@@ -10,13 +10,25 @@
     const ctx = canvas.getContext("2d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-    const BONES = [["hip0"], ["hip1", 0], ["shoulder0", 0], ["shoulder1", 2], ["head", 2], ["elbow0", 2], ["elbow1", 3], ["hand0", 5],
-        ["hand1", 6], ["knee0", 0], ["knee1", 1], ["heel0"], ["heel1"], ["toe0", 11], ["toe1", 12]];
+    const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
+        "heel0", "heel1", "toe0", "toe1"];
     const PEOPLE = 14;
     const KEEPERS = [0, 7];
     const SERIES = PEOPLE * BONES.length * 3;
-    const BALL = 4;
-    const STILL_AT = 6.9;
+    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 2;
+    const CHUNK = 0.2, SPARE = 0.3;
+    const OURS = [
+        ["near_high", "far_low", "ユーゴ（左サイドに預ける）"],
+        ["far_high", "far_high", "すぐ打つ（右バック）"],
+        ["far_low", "near_high", "ユーゴ（左バックに預ける）"],
+    ];
+    const SURE = ["near_high", "far_low", "すぐ打つ（センター）"];
+    const THEIRS = [
+        SURE,
+        ["wide", "near_high", "ユーゴ（左サイドに預ける）"],
+        ["near_high", "far_low", "すぐ打つ（左バック）"],
+        ["far_high", "far_high", "すぐ打つ（右バック）"],
+    ];
 
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const lerp = (a, b, s) => a + (b - a) * s;
@@ -49,81 +61,38 @@
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     }
 
-    let motion;
-    function unpack(text) {
-        let i = 0;
-        const letter = () => {
-            const c = text.charCodeAt(i++);
-            return c - (c > 92 ? 36 : 35);
-        };
-        const next = () => {
-            if (text[i] !== "!") return letter() - 45;
-            i++;
-            const high = letter();
-            return high * 91 + letter() - 4140;
-        };
-        return (count) => {
-            let v = 0;
-            return Float32Array.from({ length: count }, () => (v += next()) / 100);
-        };
-    }
-    function decode({ seconds, frames, people, ball }) {
-        const at = new Float32Array(frames * SERIES), track = unpack(people), flight = unpack(ball);
-        BONES.forEach(([, base], bone) => {
-            for (let who = 0; who < PEOPLE; who++) {
-                for (let axis = 0; axis < 3; axis++) {
-                    const one = track(frames), to = (who * BONES.length + bone) * 3 + axis;
-                    const from = base === undefined ? -1 : (who * BONES.length + base) * 3 + axis;
-                    for (let f = 0; f < frames; f++) at[f * SERIES + to] = one[f] + (from < 0 ? 0 : at[f * SERIES + from]);
-                }
-            }
-        });
-        const flown = [0, 1, 2].map(() => flight(frames * BALL));
-        const raw = [...Array(frames)].map((_, f) => [0, 1].map((axis) => {
-            let sum = 0;
-            for (let who = 0; who < PEOPLE; who++) {
-                if (!KEEPERS.includes(who)) sum += at[f * SERIES + who * BONES.length * 3 + axis];
-            }
-            return sum / (PEOPLE - KEEPERS.length) * 0.55 + flown[axis][f * BALL] * 0.45;
-        }));
-        const reach = Math.round(frames / seconds * 1.1);
-        const centres = raw.map((_, f) => {
-            let sum = 0, x = 0, y = 0;
-            for (let k = -reach; k <= reach; k++) {
-                const w = Math.cos(k / reach * 1.5) ** 2, near = raw[(f + k + frames) % frames];
-                sum += w;
-                x += near[0] * w;
-                y += near[1] * w;
-            }
-            return [x / sum, y / sum];
-        });
-        return { seconds, frames, at, flown, centres, now: new Float32Array(SERIES), ball: [0, 0, 0] };
-    }
-    function between(t, count) {
-        const x = t / motion.seconds * count, f = Math.floor(x);
-        return [f % count, x - f];
-    }
-    function pose(t) {
-        const { frames, at, flown, now, ball } = motion, [f, s] = between(t, frames);
-        const [a, b, c, d] = [-1, 0, 1, 2].map((k) => (f + k + frames) % frames * SERIES);
+    let motion, frames = [], gone = 0, t = 0, pace = [0, 0];
+    const frame = (n) => frames[Math.min(frames.length - 1, Math.max(0, n - gone))];
+    const held = () => (gone + frames.length - 1) / RATE;
+    function pose(dt) {
+        const { now, ball, centre } = motion, x = t * RATE, f = Math.floor(x), s = x - f;
+        const [a, b, c, d] = [-1, 0, 1, 2].map((k) => frame(f + k));
         for (let i = 0; i < SERIES; i++) {
-            const p = at[a + i], q = at[b + i], r = at[c + i], u = at[d + i];
+            const p = a[i], q = b[i], r = c[i], u = d[i];
             now[i] = q + 0.5 * s * (r - p + s * (2 * p - 5 * q + 4 * r - u + s * (3 * (q - r) + u - p)));
         }
-        const count = frames * BALL, [n, m] = between(t, count);
-        flown.forEach((one, axis) => (ball[axis] = lerp(one[n], one[(n + 1) % count], m)));
-    }
-    function centreAt(t) {
-        if (!motion) return [8, 10];
-        const [f, s] = between(t, motion.frames);
-        return mix(motion.centres[f], motion.centres[(f + 1) % motion.frames], s);
+        const y = x * BALL, n = Math.floor(y);
+        for (let axis = 0; axis < 3; axis++) {
+            const [from, to] = [n, n + 1].map((k) => frame(Math.floor(k / BALL))[SERIES + k % BALL * 3 + axis]);
+            ball[axis] = lerp(from, to, y - n);
+        }
+        for (const axis of [0, 1]) {
+            let to = ball[axis] * 0.45;
+            for (let who = 0; who < PEOPLE; who++) {
+                if (!KEEPERS.includes(who)) to += now[who * BONES.length * 3 + axis] / (PEOPLE - KEEPERS.length) * 0.55;
+            }
+            centre[axis] ??= to;
+            pace[axis] += (12 * (to - centre[axis]) - 7 * pace[axis]) * dt;
+            centre[axis] += pace[axis] * dt;
+        }
     }
 
     const DEGREE = Math.PI / 180;
     const STOPS = [0, 0.33, 0.6, 0.929];
     const lensOf = () => Math.min(width * 1.5, height * 1.9);
-    function besideView(t) {
-        const [x, y] = centreAt(t);
+    const centre = () => motion?.centre ?? [8, 10];
+    function besideView() {
+        const [x, y] = centre();
         const at = [20 + (x - 20) * 1.02, 10, 0];
         const [ex, ey, ez] = [20 - at[0], 29, 13];
         const flat = Math.hypot(ex, ey), far = Math.hypot(ex, ey, ez), pitch = Math.atan2(ez, flat);
@@ -136,13 +105,13 @@
             lift: (head + tele * drop(edge)) / height, tele, aside: wide ? 0.13 : 0,
         };
     }
-    function viewAt(p, t) {
-        const side = (centreAt(t)[0] - 20) / 12, low = wide ? ((side + 1) / 2) ** 2 : 0;
+    function viewAt(p) {
+        const side = (centre()[0] - 20) / 12, low = wide ? ((side + 1) / 2) ** 2 : 0;
         const views = [
             { yaw: 0, pitch: 89, far: 33, x: wide ? 23.5 + 8 * side : 20 + 4.5 * side, y: 10, z: 0, lift: wide ? 0.65 - 0.05 * side : 0.5, tele: wide ? 0.62 : 1, aside: 0 },
             { yaw: 4, pitch: 48, far: 25, x: 20 + 8.5 * side + 3.5 * low, y: 10, z: 0.4, lift: 0.5, tele: wide ? 0.8 : 1, aside: 0 },
             { yaw: 17, pitch: 17, far: 18, x: 20 + 12 * side + 1.5 * low, y: 10, z: 0.9, lift: 0.42, tele: 1, aside: 0 },
-            besideView(t),
+            besideView(),
         ];
         const next = STOPS.findIndex((v) => v >= p), n = Math.max(0, (next < 0 ? 3 : next) - 1);
         const s = ease(clamp((p - STOPS[n]) / (STOPS[n + 1] - STOPS[n])));
@@ -405,7 +374,7 @@
     }
     function poseOf(who, rise) {
         const { now } = motion, real = {}, seen = {}, first = who * BONES.length * 3;
-        BONES.forEach(([name], i) => (real[name] = [...now.subarray(first + i * 3, first + i * 3 + 3)]));
+        BONES.forEach((name, i) => (real[name] = [...now.subarray(first + i * 3, first + i * 3 + 3)]));
         real.hips = mix(real.hip0, real.hip1, 0.5);
         real.neck = mix(real.shoulder0, real.shoulder1, 0.5);
         for (const side of [0, 1]) real["ankle" + side] = ankle(real["heel" + side], real["toe" + side]);
@@ -506,20 +475,17 @@
         ctx.globalAlpha = 1;
     }
 
-    function draw(p, t, alpha) {
+    function draw(p, alpha) {
         const step = (a, b) => ease(clamp((p - a) / (b - a)));
         const look = {
             rise: step(0.05, 0.22), thick: step(0.27, 0.45), shade: step(0.4, 0.56),
             grid: step(0.06, 0.26), weave: step(0.29, 0.52), stripe: step(0.35, 0.53),
         };
-        aim(viewAt(p, t));
+        aim(viewAt(p));
         ctx.clearRect(0, 0, width, height);
         court(look);
         goals(look, false);
-        if (motion) {
-            pose(t);
-            players(look, alpha);
-        }
+        if (motion) players(look, alpha);
         goals(look, true);
     }
 
@@ -529,7 +495,9 @@
         return letters;
     });
     const ROWS_AT = [[-1, 0], [0.07, 0.2], [0.25, 0.4]];
+    const panel = document.getElementById("moves");
     function write(p) {
+        panel.inert = !motion || p < 0.42;
         rows.forEach((letters, i) => {
             const [from, to] = ROWS_AT[i], done = clamp((p - from) / (to - from)) * (letters.length + 1.5);
             letters.forEach((letter, n) => {
@@ -539,27 +507,110 @@
     }
 
     const scrolled = () => clamp(-scene.getBoundingClientRect().top / Math.max(1, scene.offsetHeight - height));
-    let p, t = 0, before, asked, shown = 0;
+    const attack = document.getElementById("attack"), defense = document.getElementById("defense");
+    const moves = [...attack.querySelectorAll("[data-move]")];
+    const worker = new Worker("motion-worker.js");
+    const laps = [0, 0];
+    let playing = false, ours = true, tried = false, waiting = false, mine = false, wall, chosen, sent;
+    function next() {
+        if (ours && chosen && !sent) return ["far_low", "near_high", chosen.dataset.move];
+        if (playing) return;
+        if (!ours && tried) return SURE;
+        tried = true;
+        if (!ours) return THEIRS[laps[1]++ % THEIRS.length];
+        if (!mine && !calm.matches) return OURS[laps[0]++ % OURS.length];
+    }
+    function ask(seconds) {
+        const now = ours ? "6-0" : defense.querySelector("input:checked").value, move = next(), what = [];
+        if (now !== wall) what.push({ do: "formation", side: "defense", name: now });
+        if (move) {
+            const [aim, guard, name] = move;
+            what.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: ours ? "white" : "black" });
+        }
+        wall = now;
+        sent = true;
+        waiting = true;
+        worker.postMessage({ orders: what, seconds });
+    }
+    worker.onmessage = ({ data }) => {
+        if (data.error) return fail();
+        waiting = false;
+        const all = new Float32Array(data.body), was = ours;
+        for (let i = NOW; i < all.length; i += POINTS + NOW) {
+            const one = all.subarray(i, i + POINTS + NOW);
+            for (let k = 0; k < POINTS; k += 3) {
+                one[k] = 40 - one[k];
+                one[k + 1] = 20 - one[k + 1];
+            }
+            frames.push(one);
+        }
+        [ours, playing] = [all[0] === 1, all[1] === 1];
+        if (ours !== was) tried = false;
+        if (motion) return;
+        motion = { now: new Float32Array(SERIES), ball: [0, 0, 0], centre: [] };
+        run();
+    };
+    worker.onerror = fail;
+    function fail() {
+        cancelAnimationFrame(asked);
+        scene.classList.add("plain");
+        write(1);
+    }
+    function choose(button) {
+        chosen = button;
+        sent = false;
+        for (const one of moves) one.setAttribute("aria-pressed", one === button);
+    }
+    function follow() {
+        const n = Math.floor(t * RATE), blue = frame(n)[POINTS] === 1, busy = (one) => one[POINTS + 1] === 1;
+        if (attack.hidden === blue) {
+            attack.hidden = !blue;
+            defense.hidden = !attack.hidden;
+            choose();
+        } else if (chosen && sent && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
+            choose();
+        }
+    }
+    const resting = () => calm.matches && !chosen && !attack.hidden;
+    for (const one of moves) {
+        one.addEventListener("click", () => {
+            mine = true;
+            choose(one);
+            if (calm.matches) run();
+        });
+    }
+    defense.addEventListener("change", () => (mine = true));
+
+    let p, before, asked, shown = 0;
     function tick(now) {
-        const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = scrolled();
+        const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = calm.matches ? 1 : scrolled();
         before = now;
         p = p === undefined ? to : p + (to - p) * (1 - 0.82 ** (dt * 60));
         if (motion) {
-            t = (t + dt) % motion.seconds;
+            t = Math.min(held(), t + dt);
             shown += dt;
+            if (!waiting && held() - t < SPARE) ask(panel.inert ? 1 : CHUNK);
+            pose(dt);
+            follow();
+            const past = Math.floor(t * RATE) - 1 - gone;
+            if (past > 50) {
+                frames.splice(0, past);
+                gone += past;
+            }
         }
         write(p);
-        draw(p, t, clamp(shown / 0.4));
-        asked = requestAnimationFrame(tick);
+        draw(p, clamp(shown / 0.4));
+        if (!resting()) asked = requestAnimationFrame(tick);
     }
     let near = true;
     function run() {
         cancelAnimationFrame(asked);
         if (scene.classList.contains("plain")) return;
         before = undefined;
-        if (calm.matches) {
+        if (resting()) {
+            if (motion) pose(0);
             write(1);
-            draw(1, STILL_AT, 1);
+            draw(1, 1);
         } else if (near) {
             asked = requestAnimationFrame(tick);
         }
@@ -575,15 +626,5 @@
     }).observe(scene);
     calm.addEventListener("change", run);
 
-    fetch("top-motion.json").then((res) => {
-        if (!res.ok) throw new Error(res.status);
-        return res.json();
-    }).then((data) => {
-        motion = decode(data);
-        run();
-    }).catch(() => {
-        scene.classList.add("plain");
-        run();
-        write(1);
-    });
+    ask(1);
 })();

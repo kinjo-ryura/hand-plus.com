@@ -229,7 +229,9 @@ a {
 .button.primary,
 .finder-button.primary,
 .board-button,
-.play-all {
+.play-all,
+.top-moves .button[aria-pressed="true"],
+.top-moves input:checked + .button {
     border-color: var(--link);
     background: var(--link);
     color: #ffffff;
@@ -327,7 +329,8 @@ footer.site {
         height: 100%;
     }
 
-    .top-scene:not(.plain) .top-title-track {
+    .top-scene:not(.plain) .top-title-track,
+    .top-scene:not(.plain) .top-moves {
         position: absolute;
         inset: 0 0 34vh;
         z-index: 1;
@@ -345,6 +348,17 @@ footer.site {
 
     .top-scene:not(.plain) + main > .top-section:first-child {
         margin-top: 0;
+    }
+
+    .top-scene:not(.plain) .top-moves {
+        display: grid;
+        align-items: end;
+        padding: 0 max(20px, 50% - 340px) 16px;
+        transition: opacity 0.3s;
+    }
+
+    .top-scene:not(.plain) .top-moves[inert] {
+        opacity: 0;
     }
 }
 
@@ -366,6 +380,63 @@ footer.site {
         color: var(--text);
         will-change: transform;
     }
+}
+
+.top-moves {
+    display: none;
+}
+
+.top-moves fieldset {
+    position: sticky;
+    bottom: 16px;
+    display: grid;
+    grid-auto-columns: minmax(max-content, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    pointer-events: auto;
+}
+
+.top-moves fieldset[hidden] {
+    display: none;
+}
+
+.top-moves legend {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+}
+
+.top-moves .button {
+    min-height: 48px;
+    padding: 8px 4px;
+    white-space: nowrap;
+}
+
+.top-defense label {
+    position: relative;
+    display: grid;
+}
+
+.top-defense input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.top-defense input:focus-visible + .button {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
 }
 
 .top-section {

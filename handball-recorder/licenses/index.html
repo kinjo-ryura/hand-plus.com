@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OSS ライセンス｜ハンド記録</title>
-<meta name="description" content="ハンド記録（iOS アプリ・Android 版・このサイトの試合データデモ）に含まれるオープンソースソフトウェアと学習済みモデルのライセンス表示。">
+<meta name="description" content="ハンド記録（iOS アプリ・Android 版・このサイトの試合データデモ）と、トップの 3D に含まれるオープンソースソフトウェアと学習済みモデルのライセンス表示。">
 <link rel="canonical" href="https://hand-plus.com/handball-recorder/licenses/">
 <link rel="icon" type="image/png" sizes="32x32" href="../../images/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../images/icon-180.png">
@@ -32,13 +32,16 @@
 </div>
 <main>
     <h1>OSS ライセンス</h1>
-    <p class="meta">対象: ハンド記録の iOS アプリ／Android 版／このサイトの試合データデモ（WebAssembly）</p>
+    <p class="meta">対象: ハンド記録の iOS アプリ／Android 版／このサイトの試合データデモとトップの 3D（WebAssembly）</p>
 
     <h2>集計コア（handball-toolkit）</h2>
     <p>ハンド記録の試合集計は、オープンソースの集計コア <a href="https://github.com/kinjo-ryura/handball-toolkit" target="_blank" rel="noopener noreferrer">handball-toolkit</a>（MIT ライセンス）で動いています。このサイトの<a href="../demo/">試合データデモ</a>と試合・ハイライトの各ページは、同じコアを WebAssembly としてブラウザに配信しています。</p>
     <p>コアに組み込まれているオープンソースソフトウェアの一覧（ライブラリ名・バージョン・入手先）と、著作権表示を含むライセンス本文は、次のページに掲げています。各ライブラリのソースコードは一覧の「入手先」から入手できます。</p>
     <p><a href="https://github.com/kinjo-ryura/handball-toolkit/blob/main/THIRD_PARTY_LICENSES.md" target="_blank" rel="noopener noreferrer">OSS ライセンス一覧（handball-toolkit の THIRD_PARTY_LICENSES.md）</a></p>
     <p class="meta">この一覧は iOS／Android／Web の配布物に含まれる依存を統合したもので、Web 版（WebAssembly）には含まれないライブラリも載っています。</p>
+
+    <h2>トップの 3D（handball4agents）</h2>
+    <p><a href="../../">トップ</a>の選手の動きは、オープンソースの <a href="https://github.com/kinjo-ryura/handball4agents" target="_blank" rel="noopener noreferrer">handball4agents</a>（MIT ライセンス）が計算しています。これも WebAssembly としてブラウザに配信しています。組み込まれているオープンソースソフトウェアは、すべて上の一覧に載っています（版は異なることがあります）。</p>
 
     <h2>Android 版のアプリ側の依存</h2>
     <p>Android 版は、集計コアのほかに次のオープンソースソフトウェアを含みます。</p>

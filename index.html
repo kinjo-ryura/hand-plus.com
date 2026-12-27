@@ -34,6 +34,22 @@
     <div class="top-title-track">
         <h1 class="top-title" aria-label="ハンドボールをデータで面白くする"><span>ハンドボールを</span><span>データで</span><span>面白くする</span></h1>
     </div>
+    <div class="top-moves" id="moves" inert>
+        <fieldset id="attack">
+            <legend>青の攻め</legend>
+            <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">ユーゴ</button>
+            <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">サイドユーゴ</button>
+            <button class="button" type="button" data-move="すぐ打つ（センター）">シュート</button>
+        </fieldset>
+        <fieldset class="top-defense" id="defense" hidden>
+            <legend>青の守り</legend>
+            <label><input type="radio" name="defense" value="6-0" checked><span class="button">6-0</span></label>
+            <label><input type="radio" name="defense" value="5-1"><span class="button">5-1</span></label>
+            <label><input type="radio" name="defense" value="4-2"><span class="button">4-2</span></label>
+            <label><input type="radio" name="defense" value="3-2-1"><span class="button">3-2-1</span></label>
+            <label><input type="radio" name="defense" value="3-3"><span class="button">3-3</span></label>
+        </fieldset>
+    </div>
 </section>
 <main>
     <section class="top-section" id="tools">
@@ -105,6 +121,7 @@
         ・
         Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>)
     </p>
+    <p><a href="handball-recorder/licenses/">OSS ライセンス</a></p>
     <p>&copy; ハンドプラス</p>
 </footer>
 <script src="top-scene.js" defer></script>
