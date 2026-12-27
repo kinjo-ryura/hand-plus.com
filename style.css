@@ -386,6 +386,56 @@ footer.site {
     display: none;
 }
 
+.top-corners {
+    position: absolute;
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+}
+
+.top-corners.mouth {
+    border: 3px dashed #5d6977;
+    border-bottom: 0;
+}
+
+.top-corners[hidden] {
+    display: none;
+}
+
+.top-corners button {
+    display: grid;
+    place-items: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.top-corners button::before {
+    content: "";
+    width: 44px;
+    height: 44px;
+    margin: 14px;
+    border: 3px solid var(--link);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.top-corners button:nth-child(even) {
+    justify-items: end;
+}
+
+.top-corners button:nth-child(n + 3) {
+    align-items: end;
+}
+
+.top-corners button[aria-pressed="true"]::before {
+    background: var(--link);
+}
+
+.top-corners:has([aria-pressed="true"]) button[aria-pressed="false"] {
+    visibility: hidden;
+}
+
 .top-moves fieldset {
     position: sticky;
     bottom: 16px;

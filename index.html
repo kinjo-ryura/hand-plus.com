@@ -30,7 +30,15 @@
     </div>
 </header>
 <section class="top-scene" id="top-scene">
-    <div class="top-stage" aria-hidden="true"><canvas></canvas></div>
+    <div class="top-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="top-corners" id="corners" role="group" aria-label="狙う隅" hidden>
+            <button type="button" aria-label="左上"></button>
+            <button type="button" aria-label="右上"></button>
+            <button type="button" aria-label="左下"></button>
+            <button type="button" aria-label="右下"></button>
+        </div>
+    </div>
     <div class="top-title-track">
         <h1 class="top-title" aria-label="ハンドボールをデータで面白くする"><span>ハンドボールを</span><span>データで</span><span>面白くする</span></h1>
     </div>
@@ -39,7 +47,7 @@
             <legend>青の攻め</legend>
             <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">ユーゴ</button>
             <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">サイドユーゴ</button>
-            <button class="button" type="button" data-move="すぐ打つ（センター）">シュート</button>
+            <button class="button" type="button" data-move="すぐ打つ">シュート</button>
         </fieldset>
         <fieldset class="top-defense" id="defense" hidden>
             <legend>青の守り</legend>
