@@ -24,11 +24,11 @@
         ["far_high", "far_high", "すぐ打つ（右バック）"],
         ["far_low", "near_high", "ユーゴ（左バックに預ける）"],
     ];
-    const SURE = ["near_high", "far_low", "すぐ打つ（センター）"];
+    const SURE = ["near_high", "far_low", "すぐ打つ（左バック）"];
     const THEIRS = [
         SURE,
         ["wide", "near_high", "ユーゴ（左サイドに預ける）"],
-        ["near_high", "far_low", "すぐ打つ（左バック）"],
+        ["far_low", "near_high", "すぐ打つ（センター）"],
         ["far_high", "far_high", "すぐ打つ（右バック）"],
     ];
 
