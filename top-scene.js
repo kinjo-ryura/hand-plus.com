@@ -139,11 +139,15 @@
         return gaze([...from, z + 0.05], to, Math.min(width * 1.65, height * 1.35), shot.blue ? 0.42 : 0.46);
     }
     function backView() {
+        const [x, y] = shot.spot;
         if (!shot.blue) {
-            const across = Math.min(width * 0.7, height * 0.55);
-            return gaze([48.6, 10, 3.6], [40, 10, 1], across * 3, 0.5);
+            const focal = Math.min(width * 2.1, height * 1.65), room = Math.atan(width / 2 / focal - 0.1);
+            const angle = Math.atan2(y - 10, 40 - x);
+            const seen = room + Math.asin(Math.min(1, 8.6 * Math.sin(room) / Math.hypot(40 - x, y - 10)));
+            const yaw = (Math.max(-seen, Math.min(seen, angle)) - angle) / DEGREE;
+            return { ...gaze([48.6, 10, 3.6], [40, 10, 1], focal, 0.5), yaw };
         }
-        const [x, y] = shot.spot, far = Math.hypot(x, y - 10), u = [x / far, (y - 10) / far], side = y < 10 ? 0.8 : -0.8;
+        const far = Math.hypot(x, y - 10), u = [x / far, (y - 10) / far], side = y < 10 ? 0.8 : -0.8;
         return gaze([x + u[0] * 4.5 - u[1] * side, y + u[1] * 4.5 + u[0] * side, 2.7], [0, 10, 1], Math.min(width * 1.9, height * 1.1), 0.4);
     }
     function view(p) {
