@@ -315,25 +315,22 @@
             ctx.stroke();
         }
     }
-    function catchNet(x, step, weave, at) {
-        const top = 1.95, tall = 1.875, hang = 0.65, radius = 0.095, pull = 2.6;
+    function catchNet(x, cols, rows, weave, at) {
+        const top = 1.95, tall = 1.9, hang = 0.65, radius = 0.095, pull = 2.6;
         const [bx, by, bz] = motion?.ball ?? [20, 10, 0], push = Math.max(0, (x ? bx - x : -bx) + radius - hang);
-        const cols = 3 / step, rows = tall / step, across = [...Array(cols + 1).keys()];
-        const folds = across.map((col) => 0.035 * Math.sin((8.5 + col * step) * 7.3) + 0.02 * Math.sin((8.5 + col * step) * 17 + 1));
-        const knot = (col, row) => {
-            const y = 8.5 + col * step, down = row * step, low = down / top, deep = hang + low * folds[col];
-            if (!push) return at(deep, y, top - down * weave);
-            const aside = by - y, above = bz - top + down;
-            const near = push * Math.min(1, down * 4) * Math.exp(-Math.hypot(aside, above) / 0.35);
-            const lift = pull * near * above + 0.6 * push * low * Math.exp(-Math.abs(aside) / 0.45);
-            return at(deep + near, y + pull * near * aside, top - (down - lift) * weave);
-        };
-        const sets = [0, rows].map((row) => across.map((col) => knot(col, row)));
-        for (let from = -rows; from <= cols; from += 2) {
-            const strand = across.filter((col) => col >= from && col - from <= rows);
-            sets.push(strand.map((col) => knot(col, col - from)), strand.map((col) => knot(cols - col, col - from)));
-        }
-        return sets;
+        const falls = [...Array(rows + 1)].map((_, row) => tall * row / rows);
+        const hung = [...Array(cols + 1)].map((_, col) => {
+            const y = 8.5 + 3 * col / cols, aside = by - y, fold = 0.056 * Math.sin(y * 7.3) + 0.032 * Math.sin(y * 17 + 1);
+            return falls.map((down) => {
+                const low = down / top, deep = hang + low * fold;
+                if (!push) return at(deep, y, top - down * weave);
+                const above = bz - top + down;
+                const near = push * Math.min(1, down * 4) * Math.exp(-Math.hypot(aside, above) / 0.35);
+                const lift = pull * near * above + 0.6 * push * low * Math.exp(-Math.abs(aside) / 0.45);
+                return at(deep + near, y + pull * near * aside, top - (down - lift) * weave);
+            });
+        });
+        return [...hung, ...falls.map((_, row) => hung.map((line) => line[row]))];
     }
     function goal(x, { rise, thick, weave, stripe }) {
         const out = x ? 1 : -1, centre = project([x, 10, 1]), k = centre.k;
@@ -381,7 +378,7 @@
                 }
             }
             wires(net, 0.006, 0.45, "#7f8c9b", (close ? 0.55 : 0.5) * shown);
-            wires(catchNet(x, close ? 0.0625 : 0.125, weave, at), 0.009, 0.55, "#4d5b6b", (close ? 0.62 : 0.5) * shown);
+            wires(catchNet(x, cols, rows, weave, at), 0.013, 0.55, "#4d5b6b", (close ? 0.75 : 0.6) * shown);
         }
         const bone = "#5d6977", s = lerp(0.014, 0.04, thick);
         const pipe = [
