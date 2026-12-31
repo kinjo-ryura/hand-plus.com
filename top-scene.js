@@ -31,6 +31,15 @@
         ["far_low", "near_high", "すぐ打つ（センター）"],
         ["far_high", "far_high", "すぐ打つ（右バック）"],
     ];
+    const MUST = "すぐ打つ";
+    function asks(blue, wall, move) {
+        const all = [{ do: "formation", side: "defense", name: blue ? "6-0" : wall }];
+        if (move) {
+            const [aim, guard, name] = move, must = name === MUST && { must_shoot: true };
+            all.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black", ...must });
+        }
+        return all;
+    }
 
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const lerp = (a, b, s) => a + (b - a) * s;
@@ -564,7 +573,7 @@
     const moves = [...attack.querySelectorAll("[data-move]")];
     const worker = new Worker("motion-worker.js");
     const laps = [0, 0];
-    let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = false, chosen;
+    let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = false, last, chosen;
     function next() {
         if (playing) return;
         if (!ours && tried < Infinity) return SURE;
@@ -573,12 +582,7 @@
         if (!mine && !calm.matches) return OURS[laps[0]++ % OURS.length];
     }
     function ask(seconds, blue, move, from) {
-        const orders = [{ do: "formation", side: "defense", name: blue ? "6-0" : defense.querySelector("input:checked").value }];
-        if (move) {
-            const [aim, guard, name] = move;
-            orders.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black" });
-        }
-        send(orders, seconds, from);
+        send(asks(blue, defense.querySelector("input:checked").value, move), seconds, from);
     }
     function send(orders, seconds, from) {
         if (motion && from !== undefined) {
@@ -586,8 +590,15 @@
             frames.length = from - gone;
             stale = waiting;
         }
+        last = [orders, seconds, from];
         waiting++;
         worker.postMessage({ orders, seconds, from });
+    }
+    function soften() {
+        const firm = last[0].find((order) => order.must_shoot);
+        if (!firm) return fail();
+        delete firm.must_shoot;
+        send(...last);
     }
     function press(move) {
         const from = Math.ceil((t + LEAD) * RATE);
@@ -596,9 +607,9 @@
         ask(CHUNK, !attack.hidden, move, from);
     }
     worker.onmessage = ({ data }) => {
-        if (data.error) return fail();
         waiting--;
         if (stale > 0) return void stale--;
+        if (data.error) return soften();
         const all = new Float32Array(data.body), was = ours;
         frames.length = all[0] - gone;
         for (let i = HEAD; i < all.length; i += POINTS + NOW) {
