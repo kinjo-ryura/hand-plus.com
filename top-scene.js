@@ -12,10 +12,11 @@
 
     const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
         "heel0", "heel1", "toe0", "toe1"];
-    const PEOPLE = 14;
+    const PEOPLE = 14, REFEREES = 2;
     const KEEPERS = [0, 7];
-    const SERIES = PEOPLE * BONES.length * 3;
-    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, HEAD = 4;
+    const PLAYERS = PEOPLE * BONES.length * 3, THEM = REFEREES * BONES.length * 3, SERIES = PLAYERS + THEM;
+    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, BLOWS = POINTS + NOW;
+    const HEAD = 4, SENT = BLOWS - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
     const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, SHOWN = 0.42;
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
@@ -41,6 +42,21 @@
         return all;
     }
 
+    function joined(all, them) {
+        const made = [];
+        for (let i = HEAD, n = 0; i < all.length; i += SENT, n += CALLED) {
+            const one = new Float32Array(BLOWS + 1);
+            one.set(all.subarray(i, i + PLAYERS));
+            one.set(all.subarray(i + PLAYERS, i + SENT), SERIES);
+            if (them) {
+                one.set(them.subarray(n, n + THEM), PLAYERS);
+                one[BLOWS] = them[n + THEM];
+            }
+            made.push(one);
+        }
+        return made;
+    }
+
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const lerp = (a, b, s) => a + (b - a) * s;
     const mix = (a, b, s) => a.map((v, i) => lerp(v, b[i], s));
@@ -60,12 +76,13 @@
         return made;
     }
 
-    let width = 0, height = 0, wide = false, underTitle = 0;
+    let width = 0, height = 0, wide = false, underTitle = 0, family = "";
     function measure() {
         width = stage.clientWidth;
         height = stage.clientHeight;
         wide = width > 720;
         underTitle = title.offsetHeight + 64;
+        family = getComputedStyle(title).fontFamily;
         const ratio = Math.min(2, devicePixelRatio);
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
@@ -410,6 +427,7 @@
     const TEAMS = [
         { main: "#1f6fd1", deep: "#164f97", light: "#7db4f5" },
         { main: "#4a5562", deep: "#333c47", light: "#a3afbc" },
+        { main: "#0b8f6a", deep: "#08664c", light: "#5fc9a4" },
     ];
 
     function ankle(heel, toe) {
@@ -494,14 +512,14 @@
             };
         });
         const [bx, by, bz] = motion.ball;
-        const all = [...Array(PEOPLE)].map((_, who) => {
+        const all = [...Array(motion.bodies)].map((_, who) => {
             const { seen, foot } = poseOf(who, rise);
             const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i]));
             return {
                 foot, deep: seen.belly.deep,
                 draw() {
                     ctx.globalAlpha = alpha * clamp((gap - 0.5) / 0.9);
-                    person(seen, teams[who < 7 ? 0 : 1], look);
+                    person(seen, teams[Math.floor(who / 7)], look);
                     ctx.globalAlpha = alpha;
                 },
             };
@@ -540,6 +558,7 @@
         goals(look, false);
         if (motion) players(look, alpha);
         goals(look, true);
+        if (call && look.rise > 0.5 && focus < 0.01) whistle();
         const dim = ease(focus) * (1 - ease(behind));
         if (dim > 0.01) {
             const shade = ctx.createRadialGradient(middle, level, height * 0.12, middle, level, Math.hypot(width, height) * 0.62);
@@ -548,6 +567,49 @@
             ctx.fillStyle = shade;
             ctx.fillRect(0, 0, width, height);
         }
+    }
+
+    const SAYS = [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]];
+    let call;
+    function listen() {
+        const by = frame(Math.floor(t * RATE))[BLOWS];
+        if (t - call?.at >= SAYS.at(-1)[1]) call = undefined;
+        if (!call && by > 0) call = { who: PEOPLE + by - 1, at: t, spot: [motion.ball[0], motion.ball[1], 2.2] };
+    }
+    function whistle() {
+        const { who, at, spot } = call, since = t - at, { main, deep } = TEAMS[2], from = project(joint(who, "head"));
+        ctx.save();
+        ctx.lineCap = ctx.lineJoin = "round";
+        for (let n = 0; n < 3; n++) {
+            const age = since * 1.6 - n * 0.3;
+            if (from.deep < 0.3 || age <= 0 || age > 1.2) continue;
+            ctx.globalAlpha = clamp((1.2 - age) / 0.5);
+            for (const side of [0, Math.PI]) {
+                ctx.beginPath();
+                ctx.arc(from.x, from.y, (0.3 + 0.75 * age) * from.k, side - 0.62, side + 0.62);
+                for (const [color, thick] of [["#ffffff", 0.17], [main, 0.08]]) {
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = Math.max(1.5, thick * from.k);
+                    ctx.stroke();
+                }
+            }
+        }
+        const [first, last, words] = SAYS.find(([, last]) => since < last), size = wide ? 26 : 20;
+        ctx.font = `800 ${size}px ${family}`;
+        ctx.textAlign = "center";
+        const half = ctx.measureText(words).width / 2 + 10, to = project(spot);
+        const home = stage.getBoundingClientRect(), y = to.y;
+        const beside = rows.map((letters) => letters.at(-1).getBoundingClientRect())
+            .filter((taken) => taken.top - home.top < y + 8 && taken.bottom - home.top > y - size)
+            .map((taken) => taken.right - home.left + half);
+        const x = Math.min(width - half, Math.max(half, to.x, ...beside));
+        ctx.globalAlpha = clamp((since - first) / 0.12) * clamp((last - since) / 0.2);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = size * 0.3;
+        ctx.strokeText(words, x, y);
+        ctx.fillStyle = deep;
+        ctx.fillText(words, x, y);
+        ctx.restore();
     }
 
     const rows = [...title.children].map((row) => {
@@ -610,10 +672,9 @@
         waiting--;
         if (stale > 0) return void stale--;
         if (data.error) return soften();
-        const all = new Float32Array(data.body), was = ours;
+        const all = new Float32Array(data.body), them = data.referees && new Float32Array(data.referees), was = ours;
         frames.length = all[0] - gone;
-        for (let i = HEAD; i < all.length; i += POINTS + NOW) {
-            const one = all.subarray(i, i + POINTS + NOW);
+        for (const one of joined(all, them)) {
             for (let k = 0; k < POINTS; k += 3) {
                 one[k] = 40 - one[k];
                 one[k + 1] = 20 - one[k + 1];
@@ -623,7 +684,7 @@
         [ours, playing] = [all[1] === 1, all[2] === 1];
         if (ours !== was) tried = Infinity;
         if (motion) return;
-        motion = { now: new Float32Array(SERIES), ball: [0, 0, 0], centre: [] };
+        motion = { now: new Float32Array(SERIES), ball: [0, 0, 0], centre: [], bodies: PEOPLE + (them ? REFEREES : 0) };
         run();
     };
     worker.onerror = fail;
@@ -698,7 +759,7 @@
         const orders = [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: CORNERS[Math.floor(Math.random() * CORNERS.length)] }];
         send(orders, CHUNK, Math.max(shot.start + 1, Math.floor(t * RATE) + NEXT));
     }));
-    const resting = () => calm.matches && !chosen && !attack.hidden && !shot;
+    const resting = () => calm.matches && !chosen && !attack.hidden && !shot && !call;
     for (const one of moves) {
         one.addEventListener("click", () => {
             choose(one);
@@ -719,6 +780,7 @@
             shown += dt;
             if (!waiting && held() - t < SPARE) ask(p < SHOWN ? 1 : CHUNK, ours, next());
             pose(dt * speed);
+            listen();
             follow();
             const past = Math.floor(t * RATE) - 1 - gone;
             if (past > 50) {

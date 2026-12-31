@@ -21,7 +21,8 @@ self.onmessage = async ({ data: { orders, seconds, from } }) => {
         const text = new TextEncoder().encode(JSON.stringify(orders)), at = wasm.room(text.length);
         new Uint8Array(wasm.memory.buffer, at, text.length).set(text);
         const body = answer(wasm.more(at, text.length, seconds));
-        self.postMessage({ body }, [body]);
+        const referees = wasm.referees && answer(wasm.referees());
+        self.postMessage({ body, referees }, [body]);
     } catch (error) {
         self.postMessage({ error: String(error) });
     }
