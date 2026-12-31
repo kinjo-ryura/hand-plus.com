@@ -316,18 +316,20 @@
         }
     }
     function catchNet(x, cols, rows, weave, at) {
-        const top = 1.95, tall = 1.9, hang = 0.65, radius = 0.095, pull = 2.6;
-        const [bx, by, bz] = motion?.ball ?? [20, 10, 0], push = Math.max(0, (x ? bx - x : -bx) + radius - hang);
+        const top = 1.95, tall = 1.8, pull = 2.6, hit = struck?.x === x && struck;
         const falls = [...Array(rows + 1)].map((_, row) => tall * row / rows);
         const hung = [...Array(cols + 1)].map((_, col) => {
-            const y = 8.5 + 3 * col / cols, aside = by - y, fold = 0.056 * Math.sin(y * 7.3) + 0.032 * Math.sin(y * 17 + 1);
+            const y = 8.5 + 3 * col / cols, fold = 0.056 * Math.sin(y * 7.3) + 0.032 * Math.sin(y * 17 + 1);
             return falls.map((down) => {
-                const low = down / top, deep = hang + low * fold;
-                if (!push) return at(deep, y, top - down * weave);
-                const above = bz - top + down;
+                const low = down / top, deep = HANG + low * fold;
+                if (!hit) return at(deep, y, top - down * weave);
+                const { push } = hit, [, by, bz] = motion.ball, aside = by - y, above = bz - top + down, apart = Math.abs(y - hit.y);
                 const near = push * Math.min(1, down * 4) * Math.exp(-Math.hypot(aside, above) / 0.35);
-                const lift = pull * near * above + 0.6 * push * low * Math.exp(-Math.abs(aside) / 0.45);
-                return at(deep + near, y + pull * near * aside, top - (down - lift) * weave);
+                const late = Math.max(0, t - hit.at - 0.1 * low - 0.12 * apart);
+                const swing = Math.min(0.62, 3.2 * hit.most) * low ** 1.5 * Math.exp(-apart / 1.4 - late / 1.1) * Math.sin(late * 4.4);
+                const lift = pull * near * above + 1.1 * push * Math.max(0, above) * Math.exp(-Math.abs(aside) / 0.6) + 1.9 * swing * swing;
+                const z = top - (down - lift) * weave;
+                return at(Math.min(deep + near + swing, 1.08 - 0.1 * z), y + pull * near * aside, z);
             });
         });
         return [...hung, ...falls.map((_, row) => hung.map((line) => line[row]))];
@@ -594,6 +596,14 @@
         if (call && look.rise > 0.5 && shot?.phase !== "aim") signal();
     }
 
+    const HANG = 0.65;
+    let struck;
+    function strike() {
+        const [bx, by] = motion.ball, x = bx < 20 ? 0 : 40, push = Math.max(0, Math.abs(bx - 20) - 20 + 0.095 - HANG);
+        if (struck && t - struck.at >= 4) struck = undefined;
+        if (push && struck?.x !== x) struck = { x, y: by, at: t, most: 0 };
+        if (struck) Object.assign(struck, { push, most: Math.max(struck.most, push) });
+    }
     let call;
     function listen() {
         const [by, shows, blows, since] = frame(Math.floor(t * RATE)).subarray(CALL);
@@ -815,6 +825,7 @@
             if (!waiting && held() - t < SPARE) ask(p < SHOWN ? 1 : CHUNK, ours, next());
             pose(dt * speed);
             listen();
+            strike();
             follow();
             const past = Math.floor(t * RATE) - 1 - gone;
             if (past > 50) {
