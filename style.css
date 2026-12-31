@@ -231,6 +231,7 @@ a {
 .board-button,
 .play-all,
 .top-moves .button[aria-pressed="true"],
+.top-feed[aria-pressed="true"],
 .top-moves input:checked + .button {
     border-color: var(--link);
     background: var(--link);
@@ -401,6 +402,17 @@ footer.site {
     display: none;
 }
 
+.top-feed {
+    position: absolute;
+    border: 3px solid var(--link);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+}
+
+.top-feed[hidden] {
+    display: none;
+}
+
 .top-corners button {
     display: grid;
     place-items: start;
@@ -466,6 +478,7 @@ footer.site {
 .top-moves .button {
     min-height: 48px;
     padding: 8px 4px;
+    font-size: min(1em, (100vw - 104px) / 18);
     white-space: nowrap;
 }
 

@@ -13,18 +13,18 @@
     const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
         "heel0", "heel1", "toe0", "toe1"];
     const PEOPLE = 14, REFEREES = 2;
-    const KEEPERS = [0, 7];
+    const KEEPERS = [0, 7], PIVOT = 6;
     const PLAYERS = PEOPLE * BONES.length * 3, THEM = REFEREES * BONES.length * 3, SERIES = PLAYERS + THEM;
     const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
     const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, SHOWN = 0.42;
-    const FOUL = 1;
+    const FOUL = 1, THROW_IN = 4;
     const SAYS = {
         [FOUL]: [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]],
         2: [[1.1, 3.5, "得点"]],
         3: [[0, 1.6, "スローオフ"]],
-        4: [[0.5, 2.9, "スローイン"]],
+        [THROW_IN]: [[0.5, 2.9, "スローイン"]],
         5: [[0.6, 3, "ゴールキーパースロー"]],
     };
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
@@ -40,11 +40,11 @@
         ["far_low", "near_high", "すぐ打つ（センター）"],
         ["far_high", "far_high", "すぐ打つ（右バック）"],
     ];
-    const MUST = "すぐ打つ";
+    const MUST = ["すぐ打つ", "スクリーン"];
     function asks(blue, wall, move) {
         const all = [{ do: "formation", side: "defense", name: blue ? "6-0" : wall }];
         if (move) {
-            const [aim, guard, name] = move, must = name === MUST && { must_shoot: true };
+            const [aim, guard, name] = move, must = MUST.includes(name) && { must_shoot: true };
             all.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black", ...must });
         }
         return all;
@@ -167,7 +167,8 @@
         };
     }
     function ownView() {
-        const [x, y, z] = joint(shot.blue ? shot.who : KEEPERS[0], "head"), to = shot.blue ? [0, 10, 1] : [...shot.spot, 1.2];
+        const [x, y, z] = shot.blue ? mix(joint(shot.from, "head"), joint(shot.who, "head"), ease(shot.ride)) : joint(KEEPERS[0], "head");
+        const to = shot.blue ? [0, 10, 1] : [...shot.spot, 1.2];
         const from = mix([x, y], to, 0.15 / Math.hypot(to[0] - x, to[1] - y));
         return gaze([...from, z + 0.05], to, Math.min(width * 1.65, height * 1.35), shot.blue ? 0.42 : 0.46);
     }
@@ -541,11 +542,11 @@
         const [bx, by, bz] = motion.ball;
         const all = [...Array(motion.bodies)].map((_, who) => {
             const { seen, foot } = poseOf(who, rise);
-            const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i]));
+            const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i])), near = who === shot?.who && shot.ride < 1 ? 1.3 : 0.5;
             return {
                 foot, deep: seen.belly.deep,
                 draw() {
-                    ctx.globalAlpha = alpha * clamp((gap - 0.5) / 0.9);
+                    ctx.globalAlpha = alpha * clamp((gap - near) / 0.9);
                     person(seen, teams[Math.floor(who / 7)], look);
                     ctx.globalAlpha = alpha;
                 },
@@ -700,10 +701,15 @@
         worker.postMessage({ orders, seconds, from });
     }
     function soften() {
-        const firm = last[0].find((order) => order.must_shoot);
-        if (!firm) return fail();
-        delete firm.must_shoot;
-        send(...last);
+        const [orders, ...rest] = last, firm = orders.find((order) => order.must_shoot);
+        const known = orders.filter((order) => order.do !== "move" && order.do !== "feed");
+        if (firm) delete firm.must_shoot;
+        else if (known.length === orders.length) return fail();
+        if (shot?.phase === "feed") {
+            Object.assign(shot, { who: shot.from, ride: 1 });
+            turn("watch");
+        }
+        send(firm ? orders : known, ...rest);
     }
     function press(move) {
         const from = Math.ceil((t + LEAD) * RATE);
@@ -737,7 +743,7 @@
         scene.classList.add("plain");
         shot = undefined;
         focus = 0;
-        corners.hidden = true;
+        corners.hidden = feed.hidden = true;
         write(1);
     }
     function choose(button) {
@@ -754,31 +760,42 @@
             choose();
         }
     }
-    const corners = document.getElementById("corners"), spots = [...corners.children];
+    const corners = document.getElementById("corners"), spots = [...corners.children], feed = document.getElementById("feed") ?? document.createElement("button");
     function turn(phase) {
         shot.phase = phase;
         shot.since = 0;
     }
+    function choice(n, wanted) {
+        const soon = frames.slice(n + 1 - gone, n + 1 + SOON - gone).findIndex((one) => wanted(one[POINTS + 2]));
+        if (soon < 0) return;
+        for (const button of [...spots, feed]) button.setAttribute("aria-pressed", false);
+        return { phase: "aim", since: 0, start: n + 1 + soon, picked: false };
+    }
+    function carried() {
+        const [from, to] = [shot.from, shot.who].map((who) => joint(who, "head")), [x, y] = motion.ball;
+        return clamp((Math.hypot(x - from[0], y - from[1]) - 0.8) / Math.max(0.1, Math.hypot(to[0] - from[0], to[1] - from[1]) - 1.2));
+    }
     function watch(dt) {
         const n = Math.floor(t * RATE), jump = calm.matches ? 100 : 1;
         if (!shot) {
-            const soon = frames.slice(n + 1 - gone, n + 1 + SOON - gone).findIndex((one) => one[POINTS + 2] > 0);
-            if (soon < 0 || !mine || p < SHOWN) return;
-            const start = n + 1 + soon, [white, , number] = frame(start).subarray(POINTS), blue = white === 1;
-            const who = KEEPERS[blue ? 0 : 1] + number;
-            shot = { phase: "aim", since: 0, blue, who, start, picked: false, spot: [...joint(who, "head").subarray(0, 2)] };
+            const found = mine && p >= SHOWN && choice(n, (number) => number > 0);
+            if (!found) return;
+            const [white, , number] = frame(found.start).subarray(POINTS), blue = white === 1, who = KEEPERS[blue ? 0 : 1] + number;
+            shot = { ...found, blue, who, from: who, ride: 1, spot: [...joint(who, "head").subarray(0, 2)] };
             corners.setAttribute("aria-label", blue ? "狙う隅" : "キーパーが止めに行く隅");
             corners.classList.toggle("mouth", !blue);
-            for (const spot of spots) spot.setAttribute("aria-pressed", false);
         }
+        if (shot.phase === "feed") Object.assign(shot, { ride: Math.max(shot.ride, carried()) }, choice(n, (number) => number === PIVOT));
+        else shot.ride = Math.min(1, shot.ride + dt * jump * 4);
         shot.since += dt;
         const { phase, since } = shot;
         if (phase === "aim" && n + NEXT > shot.start && frame(n + NEXT)[POINTS + 2] === 0) turn("watch");
-        else if (phase === "watch" && (frame(n)[POINTS] === 1) !== shot.blue) turn("over");
-        else if ((phase === "over" && since > 0.9) || (phase === "watch" && since > 5) || p < SHOWN) shot.phase = "leave";
+        else if ((phase === "watch" || phase === "feed") && (frame(n)[POINTS] === 1) !== shot.blue) turn("over");
+        else if (phase === "feed" && frame(n)[CALL + 1] === FOUL && frame(n)[CALL + 3] < since) turn("over");
+        else if ((phase === "over" && since > 0.9) || ((phase === "watch" || phase === "feed") && since > 5) || p < SHOWN) shot.phase = "leave";
         if (phase === "aim" || phase === "watch") shot.spot = mix(shot.spot, joint(shot.who, "head"), 1 - 0.9 ** (dt * 60));
         if (phase === "watch" && !waiting) behind = clamp(behind + dt * jump * 1.6);
-        const pace = phase === "aim" ? SLOW : phase !== "watch" ? 1 : behind < 1 ? PULL : WATCH;
+        const pace = phase === "aim" ? SLOW : phase === "feed" ? WATCH : phase !== "watch" ? 1 : behind < 1 ? PULL : WATCH;
         speed = lerp(speed, pace, 1 - 0.8 ** (dt * 60));
         focus = clamp(focus + dt * jump * (phase === "leave" ? -0.8 : 1.7));
         if (focus > 0) return;
@@ -787,24 +804,38 @@
         speed = 1;
     }
     function place() {
-        corners.hidden = !shot || focus < 0.9 || !(shot.phase === "aim" || (shot.phase === "watch" && shot.picked && shot.since < 0.35));
+        const shown = shot && focus >= 0.9, ready = shown && shot.phase === "aim", fresh = shown && shot.picked && shot.since < 0.35;
+        corners.hidden = !(ready || (fresh && shot.phase === "watch"));
+        feed.hidden = !((ready && shot.blue && shot.who !== PIVOT) || (fresh && shot.phase === "feed"));
+        if (!feed.hidden) {
+            const { x, y } = project(joint(PIVOT, "hip0")), low = project([0, 10, 0]).y + 48;
+            Object.assign(feed.style, { left: Math.min(width - 60, Math.max(60, x)) + "px", top: Math.min(height * 0.66 - 40, Math.max(low, y)) + "px" });
+        }
         if (corners.hidden) return;
         const across = Math.min(width * 0.76, height * 0.5);
         const [a, b] = shot.blue ? [project([0, 8.5, 2]), project([0, 11.5, 0])]
             : [{ x: (width - across) / 2, y: level - across / 3 }, { x: (width + across) / 2, y: level + across / 3 }];
         Object.assign(corners.style, { left: a.x + "px", top: a.y + "px", width: b.x - a.x + "px", height: b.y - a.y + "px" });
     }
+    function pick(button, phase, orders) {
+        shot.picked = true;
+        turn(phase);
+        button.setAttribute("aria-pressed", true);
+        send(orders, CHUNK, Math.max(shot.start + 1, Math.floor(t * RATE) + NEXT));
+    }
     spots.forEach((spot, i) => spot.addEventListener("click", () => {
         if (shot?.phase !== "aim") return;
-        shot.picked = true;
-        turn("watch");
-        spot.setAttribute("aria-pressed", true);
         const [ours, theirs] = shot.blue ? ["aim", "guard"] : ["guard", "aim"];
-        const orders = [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: CORNERS[Math.floor(Math.random() * CORNERS.length)] }];
-        send(orders, CHUNK, Math.max(shot.start + 1, Math.floor(t * RATE) + NEXT));
+        pick(spot, "watch", [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: CORNERS[Math.floor(Math.random() * CORNERS.length)] }]);
     }));
+    feed.addEventListener("click", () => {
+        if (shot?.phase !== "aim") return;
+        Object.assign(shot, { who: PIVOT, ride: 0 });
+        pick(feed, "feed", [{ do: "feed", to: "PV" }]);
+    });
     const resting = () => calm.matches && !chosen && !attack.hidden && !shot && !call;
     for (const one of moves) {
+        one.disabled = false;
         one.addEventListener("click", () => {
             choose(one);
             press(["far_low", "near_high", one.dataset.move]);
