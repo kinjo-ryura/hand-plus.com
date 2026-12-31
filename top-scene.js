@@ -15,10 +15,18 @@
     const PEOPLE = 14, REFEREES = 2;
     const KEEPERS = [0, 7];
     const PLAYERS = PEOPLE * BONES.length * 3, THEM = REFEREES * BONES.length * 3, SERIES = PLAYERS + THEM;
-    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, BLOWS = POINTS + NOW;
-    const HEAD = 4, SENT = BLOWS - THEM, CALLED = THEM + 1;
+    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4;
+    const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
     const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, SHOWN = 0.42;
+    const FOUL = 1;
+    const SAYS = {
+        [FOUL]: [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]],
+        2: [[1.1, 3.5, "得点"]],
+        3: [[0, 1.6, "スローオフ"]],
+        4: [[0.5, 2.9, "スローイン"]],
+        5: [[0.6, 3, "ゴールキーパースロー"]],
+    };
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
     const OURS = [
         ["near_high", "far_low", "ユーゴ（左サイドに預ける）"],
@@ -42,16 +50,15 @@
         return all;
     }
 
-    function joined(all, them) {
+    function joined(all, them, calls) {
         const made = [];
-        for (let i = HEAD, n = 0; i < all.length; i += SENT, n += CALLED) {
-            const one = new Float32Array(BLOWS + 1);
+        for (let i = HEAD, n = 0, c = 0; i < all.length; i += SENT, n += CALLED, c += CALLS) {
+            const one = new Float32Array(CALL + CALLS), foul = them?.[n + THEM];
             one.set(all.subarray(i, i + PLAYERS));
             one.set(all.subarray(i + PLAYERS, i + SENT), SERIES);
-            if (them) {
-                one.set(them.subarray(n, n + THEM), PLAYERS);
-                one[BLOWS] = them[n + THEM];
-            }
+            if (them) one.set(them.subarray(n, n + THEM), PLAYERS);
+            if (calls) one.set(calls.subarray(c, c + CALLS), CALL);
+            else if (foul) one.set([foul, FOUL, 1], CALL);
             made.push(one);
         }
         return made;
@@ -558,7 +565,6 @@
         goals(look, false);
         if (motion) players(look, alpha);
         goals(look, true);
-        if (call && look.rise > 0.5 && focus < 0.01) whistle();
         const dim = ease(focus) * (1 - ease(behind));
         if (dim > 0.01) {
             const shade = ctx.createRadialGradient(middle, level, height * 0.12, middle, level, Math.hypot(width, height) * 0.62);
@@ -567,21 +573,26 @@
             ctx.fillStyle = shade;
             ctx.fillRect(0, 0, width, height);
         }
+        if (call && look.rise > 0.5 && shot?.phase !== "aim") signal();
     }
 
-    const SAYS = [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]];
     let call;
     function listen() {
-        const by = frame(Math.floor(t * RATE))[BLOWS];
-        if (t - call?.at >= SAYS.at(-1)[1]) call = undefined;
-        if (!call && by > 0) call = { who: PEOPLE + by - 1, at: t, spot: [motion.ball[0], motion.ball[1], 2.2] };
+        const [by, shows, blows, since] = frame(Math.floor(t * RATE)).subarray(CALL);
+        if (call && t - call.at >= SAYS[call.shows].at(-1)[1] && shows !== call.shows) call = undefined;
+        if (SAYS[shows] && shows !== call?.shows) {
+            call = { who: PEOPLE + by - 1, shows, at: t - since, spot: [motion.ball[0], motion.ball[1], 2.2], blasts: [], blew: 0 };
+        }
+        if (!call) return;
+        const now = shows === call.shows ? blows : 0;
+        if (now > call.blew) call.blasts.push(t);
+        call.blew = now;
     }
-    function whistle() {
-        const { who, at, spot } = call, since = t - at, { main, deep } = TEAMS[2], from = project(joint(who, "head"));
+    function signal() {
+        const { who, shows, at, spot, blasts } = call, since = t - at, { main, deep } = TEAMS[2], from = project(joint(who, "head"));
         ctx.save();
         ctx.lineCap = ctx.lineJoin = "round";
-        for (let n = 0; n < 3; n++) {
-            const age = since * 1.6 - n * 0.3;
+        for (const age of blasts.flatMap((blast) => (shows === FOUL ? [0, 0.3, 0.6] : [0]).map((late) => (t - blast) * 1.6 - late))) {
             if (from.deep < 0.3 || age <= 0 || age > 1.2) continue;
             ctx.globalAlpha = clamp((1.2 - age) / 0.5);
             for (const side of [0, Math.PI]) {
@@ -594,7 +605,12 @@
                 }
             }
         }
-        const [first, last, words] = SAYS.find(([, last]) => since < last), size = wide ? 26 : 20;
+        const said = SAYS[shows].find(([first, last]) => first <= since && since < last);
+        if (said) say(...said, since, spot, deep);
+        ctx.restore();
+    }
+    function say(first, last, words, since, spot, deep) {
+        const size = wide ? 26 : 20;
         ctx.font = `800 ${size}px ${family}`;
         ctx.textAlign = "center";
         const half = ctx.measureText(words).width / 2 + 10, to = project(spot);
@@ -602,14 +618,13 @@
         const beside = rows.map((letters) => letters.at(-1).getBoundingClientRect())
             .filter((taken) => taken.top - home.top < y + 8 && taken.bottom - home.top > y - size)
             .map((taken) => taken.right - home.left + half);
-        const x = Math.min(width - half, Math.max(half, to.x, ...beside));
+        const over = Math.max(half, to.x), x = Math.min(width - half, lerp(over, Math.max(over, ...beside), Number(title.style.opacity)));
         ctx.globalAlpha = clamp((since - first) / 0.12) * clamp((last - since) / 0.2);
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = size * 0.3;
         ctx.strokeText(words, x, y);
         ctx.fillStyle = deep;
         ctx.fillText(words, x, y);
-        ctx.restore();
     }
 
     const rows = [...title.children].map((row) => {
@@ -672,9 +687,10 @@
         waiting--;
         if (stale > 0) return void stale--;
         if (data.error) return soften();
-        const all = new Float32Array(data.body), them = data.referees && new Float32Array(data.referees), was = ours;
+        const all = new Float32Array(data.body), was = ours;
+        const [them, calls] = [data.referees, data.calls].map((part) => part && new Float32Array(part));
         frames.length = all[0] - gone;
-        for (const one of joined(all, them)) {
+        for (const one of joined(all, them, calls)) {
             for (let k = 0; k < POINTS; k += 3) {
                 one[k] = 40 - one[k];
                 one[k + 1] = 20 - one[k + 1];
