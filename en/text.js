@@ -69,12 +69,15 @@ window.TEXT = {
     "シュートチャンスを作れた": "created a chance to shoot",
     "ここからの決定率は {rate}%": "Scoring rate from here: {rate}%",
     "タップで最初から": "Tap to start again",
-    "{n} 回目の攻め": "Attack {n}",
-    "{n} 回目の守り": "Defence {n}",
     "あなたの勝ち": "You win",
     "3 回の攻防、{score} で勝ちました": "3 attacks, 3 defences: I won {score}",
+    "{n} 人目の勝者": "Winner no. {n}",
     "相手の勝ち": "Your opponent wins",
     "3 回の攻防、{score} で負けました": "3 attacks, 3 defences: I lost {score}",
+    "{n} 人が負けた": "{n} lost so far",
     "引き分け": "Draw",
-    "3 回の攻防、{score} で引き分けました": "3 attacks, 3 defences: I drew {score}"
+    "3 回の攻防、{score} で引き分けました": "3 attacks, 3 defences: I drew {score}",
+    "{n} 人目の引き分け": "Draw no. {n}",
+    "{n} 回目の攻め": "Attack {n}",
+    "{n} 回目の守り": "Defence {n}"
 };

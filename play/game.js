@@ -3,12 +3,13 @@
 
     const translated = (text) => window.TEXT?.[text] ?? text;
     const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
-    const ROUNDS = 3, LINGER = 2200;
+    const ROUNDS = 3, LINGER = 2200, PATIENCE = 1500;
+    const VERSION = 1;
     const scene = document.getElementById("top-scene");
     const [yours, theirs, round, result, final, verdict, again, share, picture, paste] =
         ["yours", "theirs", "round", "result", "final", "verdict", "again", "share", "picture", "paste"].map((id) => document.getElementById(id));
 
-    const WIDE = 1600, TALL = 900, GAP = 14, FOOT = 50;
+    const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 116, FOOT = 46;
     const NAVY = "#101e30", FONT = getComputedStyle(scene).fontFamily;
     const polar = (x, y, angle, far) => [x + far * Math.cos(angle), y + far * Math.sin(angle)];
     const star = (x, y, r) => [...Array(26)].map((_, i) => polar(x, y, i * Math.PI / 13 - 0.2, i % 2 ? r * 0.6 : r * (1 + 0.13 * ((i * 5) % 3 - 1))));
@@ -75,31 +76,51 @@
         ctx.fillRect(-14, -5, 28, 10);
         ctx.restore();
     }
-    async function compose() {
-        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-        const w = Math.round((WIDE - GAP * (ROUNDS + 1)) / ROUNDS), h = (TALL - GAP * 2 - FOOT) / 2;
+    async function compose(head) {
+        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"), top = head ? HEAD : GAP;
+        const w = Math.round((WIDE - GAP * (ROUNDS + 1)) / ROUNDS), h = (TALL - top - GAP - FOOT) / 2;
         [canvas.width, canvas.height] = [WIDE, TALL];
-        ctx.fillStyle = NAVY;
+        ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, WIDE, TALL);
         shots.forEach((shot, i) => {
             ctx.save();
-            ctx.translate(GAP + (i >> 1) * (w + GAP), GAP + (shot.blue ? 0 : h + GAP));
+            ctx.translate(GAP + (i >> 1) * (w + GAP), top + (shot.blue ? 0 : h + GAP));
             ctx.beginPath();
             ctx.rect(0, 0, w, h);
             ctx.clip();
             panel(ctx, shot, w, h);
             ctx.restore();
         });
-        board(ctx, WIDE / 2, GAP * 1.5 + h);
-        ctx.fillStyle = "#ffffff";
+        board(ctx, WIDE / 2, top + h + GAP / 2);
+        if (head) {
+            ctx.fillStyle = "#111111";
+            ctx.textAlign = "center";
+            ctx.font = `800 68px ${FONT}`;
+            ctx.fillText(head, WIDE / 2, 82);
+        }
+        ctx.fillStyle = "#555555";
         ctx.textAlign = "right";
-        ctx.font = `700 28px ${FONT}`;
+        ctx.font = `700 24px ${FONT}`;
         ctx.fillText(PAGE.replace("https://", "").replace(/\/$/, ""), WIDE - GAP, TALL - 16);
         return new Promise((done) => canvas.toBlob(done, "image/png"));
     }
 
     const PAGE = document.querySelector('link[rel="canonical"]').href;
+    const counted = {};
     let score, done, shots, text, file, way, blue = true;
+    const OUTCOMES = {
+        won: [translated("あなたの勝ち"), translated("3 回の攻防、{score} で勝ちました"), translated("{n} 人目の勝者")],
+        lost: [translated("相手の勝ち"), translated("3 回の攻防、{score} で負けました"), translated("{n} 人が負けた")],
+        drawn: [translated("引き分け"), translated("3 回の攻防、{score} で引き分けました"), translated("{n} 人目の引き分け")],
+    };
+    async function ask(outcome) {
+        const res = await fetch(`${scene.dataset.count}/play`, { method: "POST", body: JSON.stringify({ version: VERSION, result: outcome }) });
+        if (!res.ok) throw new Error(res.status);
+        return (await res.json()).count;
+    }
+    const count = (outcome) => counted[outcome] ??= ask(outcome).catch(() => {
+        delete counted[outcome];
+    });
     function show() {
         yours.textContent = score.yours;
         theirs.textContent = score.theirs;
@@ -115,23 +136,23 @@
         show();
     }
     async function finish() {
-        const ahead = score.yours - score.theirs, points = `${score.yours} - ${score.theirs}`;
+        const points = `${score.yours} - ${score.theirs}`, outcome = ["lost", "drawn", "won"][Math.sign(score.yours - score.theirs) + 1];
+        const [won, said, placed] = OUTCOMES[outcome];
         final.textContent = points;
-        const [won, said] = ahead > 0 ? [translated("あなたの勝ち"), translated("3 回の攻防、{score} で勝ちました")]
-            : ahead < 0 ? [translated("相手の勝ち"), translated("3 回の攻防、{score} で負けました")]
-            : [translated("引き分け"), translated("3 回の攻防、{score} で引き分けました")];
         verdict.textContent = won;
         text = fill(said, { score: points });
         share.href = "https://x.com/intent/post?" + new URLSearchParams({ text, url: PAGE });
         if (picture) {
             URL.revokeObjectURL(picture.src);
-            const blob = shots.length === ROUNDS * 2 && shots.every((shot) => shot.still) && await compose().catch(() => {});
+            const n = await Promise.race([count(outcome), new Promise((late) => setTimeout(late, PATIENCE))]);
+            const head = n && fill(placed, { n: n.toLocaleString(document.documentElement.lang) });
+            const blob = shots.length === ROUNDS * 2 && shots.every((shot) => shot.still) && await compose(head).catch(() => {});
             picture.hidden = !blob;
             final.hidden = !!blob;
             if (blob) {
                 file = new File([blob], "hand-plus.png", { type: blob.type });
                 picture.src = URL.createObjectURL(blob);
-                picture.alt = text;
+                picture.alt = [text, head].filter(Boolean).join(" ");
                 way = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] }) ? "sheet"
                     : navigator.clipboard?.write ? "copy" : undefined;
             }
@@ -168,6 +189,7 @@
         shots.push({ blue: !blue, goal: false, still: detail.still });
         if (blue && ++done === ROUNDS) {
             scene.dataset.over = "";
+            document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: scene.dataset.count, crossOrigin: "anonymous" }));
             setTimeout(finish, LINGER);
         }
         show();
