@@ -9,10 +9,10 @@
     const stage = scene.querySelector(".top-stage");
     const canvas = scene.querySelector("canvas");
     const title = scene.querySelector(".top-title");
-    const ctx = canvas.getContext("2d");
+    let ctx = canvas.getContext("2d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const game = "game" in scene.dataset;
-    const tell = (name, blue) => scene.dispatchEvent(new CustomEvent(name, { detail: { blue } }));
+    const tell = (name, blue, still) => scene.dispatchEvent(new CustomEvent(name, { detail: { blue, still } }));
 
     const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
         "heel0", "heel1", "toe0", "toe1"];
@@ -22,7 +22,7 @@
     const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
-    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2;
+    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2, KEPT = 25, SWING = 5;
     const FOUL = 1, GOAL = 2, THROW_IN = 4;
     const SAYS = {
         [FOUL]: [[0, 1.9, translated("ホールディング（つかむ違反）")], [1.9, 4.2, translated("フリースローで再開")]],
@@ -162,10 +162,14 @@
 
     const blend = (a, b, s) => Object.fromEntries(Object.keys(a).map((k) => [k, lerp(a[k], b[k], s)]));
     let shot, focus = 0, behind = 0, speed = 1;
-    const joint = (who, name) => {
+    const joint = (who, name, now = motion.now) => {
         const i = (who * BONES.length + BONES.indexOf(name)) * 3;
-        return motion.now.subarray(i, i + 3);
+        return now.subarray(i, i + 3);
     };
+    function behindOf(x, y, mouth, back, aside) {
+        const far = Math.hypot(x - mouth, y - 10), u = [(x - mouth) / far, (y - 10) / far];
+        return [x + u[0] * back - u[1] * aside, y + u[1] * back + u[0] * aside];
+    }
     function gaze(from, to, focal, lift) {
         const d = from.map((v, i) => v - to[i]), far = Math.hypot(...d);
         return {
@@ -193,8 +197,7 @@
             const yaw = (Math.max(-seen, Math.min(seen, angle)) - angle) / DEGREE;
             return { ...gaze([48.6, 10, 3.6], [40, 10, 1], focal, 0.5), yaw };
         }
-        const far = Math.hypot(x, y - 10), u = [x / far, (y - 10) / far], side = y < 10 ? 0.8 : -0.8;
-        return gaze([x + u[0] * 4.5 - u[1] * side, y + u[1] * 4.5 + u[0] * side, 2.7], [0, 10, 1], Math.min(width * 1.9, height * 1.1), 0.4);
+        return gaze([...behindOf(x, y, 0, 4.5, y < 10 ? 0.8 : -0.8), 2.7], [0, 10, 1], Math.min(width * 1.9, height * 1.1), 0.4);
     }
     function view(p) {
         const from = viewAt(p);
@@ -539,7 +542,7 @@
         ctx.fillStyle = "rgba(20, 40, 70, 0.16)";
         ctx.fill();
     }
-    function players(look, alpha) {
+    function players(look, alpha, cast = [...Array(motion.bodies).keys()], ball = true) {
         const { rise, thick, shade } = look;
         const teams = TEAMS.map((team) => {
             const bone = tint(team.light, team.main, Math.min(1, thick * 3));
@@ -552,7 +555,7 @@
             };
         });
         const [bx, by, bz] = motion.ball;
-        const all = [...Array(motion.bodies)].map((_, who) => {
+        const all = cast.map((who) => {
             const { seen, foot } = poseOf(who, rise);
             const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i]));
             return {
@@ -566,9 +569,9 @@
         });
         ctx.globalAlpha = alpha * rise;
         for (const { foot } of all) shadow(...foot, 0.25);
-        shadow(bx, by, 0.09);
+        if (ball) shadow(bx, by, 0.09);
         ctx.globalAlpha = alpha;
-        all.push({
+        if (ball) all.push({
             deep: rise < 0.6 ? -1 : project([bx, by, bz]).deep,
             draw() {
                 const q = project([bx, by, bz * rise]);
@@ -607,6 +610,47 @@
             ctx.fillRect(0, 0, width, height);
         }
         if (call && look.rise > 0.5 && shot?.phase !== "aim") signal();
+    }
+
+    function paint(one, at, w, h, show) {
+        const kept = [ctx, width, height, motion, struck], image = document.createElement("canvas");
+        [image.width, image.height] = [w, h];
+        [ctx, width, height, struck] = [image.getContext("2d"), w, h, undefined];
+        motion = { ...motion, now: one.subarray(0, SERIES), ball: one.subarray(SERIES, SERIES + 3) };
+        aim(gaze(at.eye, at.to, at.focal * h, 0.5));
+        show({ rise: 1, thick: 1, shade: 1, grid: 0, weave: 1, stripe: 1 });
+        const { x, y } = project(motion.ball);
+        [ctx, width, height, motion, struck] = kept;
+        return { image, x, y };
+    }
+    let release;
+    function remember() {
+        const n = Math.floor(t * RATE), number = frame(n - SWING)[POINTS + 2];
+        if (number > 0) release = [frame(n), number];
+    }
+    function lately(blue) {
+        if (!release) return;
+        const n = Math.floor(t * RATE) - gone, past = frames.slice(Math.max(0, n - KEPT), n + 1);
+        const mouth = blue ? 0 : 40, out = blue ? 1 : -1;
+        const far = (one) => Math.hypot(...[mouth, 10, 1].map((v, i) => one[SERIES + i] - v));
+        const end = past.reduce((a, b) => (far(b) < far(a) ? b : a));
+        const [start, number] = release, keeper = KEEPERS[blue ? 1 : 0], who = KEEPERS[blue ? 0 : 1] + number;
+        release = undefined;
+        const off = end[SERIES + 1] - 10, lean = (0.55 - Math.min(1.5, Math.max(0, Math.abs(off) - 1.3))) * (off < 0 ? 1 : -1);
+        const away = Math.max(4.6, Math.abs(end[SERIES] - mouth) + 2.5);
+        return (w, h) => {
+            const front = { eye: [mouth + away * out, 10 + lean, 1.25], to: [mouth, 10 + lean, 1.12], focal: 0.26 * away };
+            const [x, y, z] = joint(who, "head", start);
+            const back = { eye: [...behindOf(x, y, mouth, 3.4, 1.1 * out), 0.9], to: [x, y, z - 0.55], focal: 1.45 };
+            return {
+                goal: paint(end, front, w, h, (look) => {
+                    court(look);
+                    goals(look, false);
+                }),
+                keeper: paint(end, front, w, h, (look) => players(look, 1, [keeper], false)),
+                shooter: paint(start, back, w, h, (look) => players(look, 1, [who])),
+            };
+        };
     }
 
     const HANG = 0.65;
@@ -773,7 +817,7 @@
             attack.hidden = !blue;
             defense.hidden = !attack.hidden;
             choose();
-            tell("turn", blue);
+            tell("turn", blue, lately(!blue));
         } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
@@ -899,8 +943,9 @@
             pose(dt * speed);
             listen();
             strike();
+            if (game) remember();
             follow();
-            const past = Math.floor(t * RATE) - 1 - gone;
+            const past = Math.floor(t * RATE) - 1 - KEPT - gone;
             if (past > 50) {
                 frames.splice(0, past);
                 gone += past;
