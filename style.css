@@ -125,6 +125,10 @@ header.site nav a[aria-current] {
     min-width: 0;
 }
 
+.page-nav nav:only-child:has(> ul) {
+    margin-left: auto;
+}
+
 .page-nav ol,
 .page-nav ul {
     display: flex;
@@ -241,7 +245,8 @@ a {
 .button.primary:hover,
 .finder-button.primary:hover,
 .board-button:hover,
-.play-all:hover {
+.play-all:hover,
+.video-gate:hover .button {
     border-color: var(--link-dark);
     background: var(--link-dark);
 }

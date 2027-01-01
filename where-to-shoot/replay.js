@@ -1,4 +1,4 @@
-import { el, drawCourt, zoneOf, RATE } from './goal-view.js';
+import { el, drawCourt, zoneOf, RATE, translated } from './goal-view.js';
 
 const DIM = 'rgba(10,20,40,.62)';
 
@@ -60,9 +60,9 @@ export function createReplay(svg, def) {
     const spotMask = el('rect', { x: -10.5, y: -0.5, width: W, height: H, fill: DIM, mask: `url(#${maskId})` }, spot);
     const spotText = el('text', { x: 0, 'font-size': 0.8, 'font-weight': 700, fill: '#ffffff', 'text-anchor': 'middle', style: 'pointer-events:none' }, spot);
     const spotHint = el('text', { x: 0, y: 4.6, 'font-size': 0.45, fill: '#ffffff', opacity: 0.8, 'text-anchor': 'middle', style: 'pointer-events:none' }, spot);
-    spotHint.textContent = def.spotHint;
+    spotHint.textContent = translated(def.spotHint);
     const pick = el('text', { x: 0, y: 2.9, 'font-size': 0.72, 'font-weight': 700, fill: '#243a5e', 'text-anchor': 'middle', style: 'display:none; pointer-events:none' }, svg);
-    pick.textContent = def.pickText;
+    pick.textContent = translated(def.pickText);
 
     function hull(pts) {
         const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -81,10 +81,10 @@ export function createReplay(svg, def) {
         spotMask.setAttribute('fill', sp.color || DIM);
         const y0 = 2.4 + (2 - sp.lines.length) * 0.5;
         spotText.innerHTML = '';
-        sp.lines.forEach((line, i) => { const t = el('tspan', { x: sp.x || 0, y: y0 + i * 1.0 }, spotText); t.textContent = line; });
+        sp.lines.forEach((line, i) => { const t = el('tspan', { x: sp.x || 0, y: y0 + i * 1.0 }, spotText); t.textContent = translated(line); });
         spotHint.setAttribute('x', sp.x || 0);
         spotHint.setAttribute('y', y0 + (sp.lines.length - 1) * 1.0 + 1.2);
-        spotHint.textContent = sp.hint || def.spotHint;
+        spotHint.textContent = translated(sp.hint || def.spotHint);
         spotHint.style.display = 'none';
         spot.onclick = null;
         spot.style.display = '';
@@ -94,7 +94,7 @@ export function createReplay(svg, def) {
         spot.onclick = () => { spot.style.display = 'none'; spot.onclick = null; onTap(); };
     }
     function placeBubble(p, label, dir) {
-        const w = label.length * 0.62 + 1.0;
+        const w = [...label].reduce((sum, letter) => sum + (letter < '\u0300' ? 0.34 : 0.62), 1);
         actText.textContent = label;
         if (dir === 'down') {
             const shift = Math.min(0, 10.2 - (p[0] + w / 2)) + Math.max(0, -10.2 - (p[0] - w / 2));
@@ -125,7 +125,7 @@ export function createReplay(svg, def) {
         actLine.setAttribute('points', line.map(pt => pt.join(',')).join(' '));
         actHead.setAttribute('transform', `translate(${q[0] - ex * 0.7} ${q[1] - ey * 0.7}) rotate(${Math.atan2(ey, ex) * 180 / Math.PI})`);
         actGhost.setAttribute('cx', q[0]); actGhost.setAttribute('cy', q[1]);
-        placeBubble(p, a.label, a.dir || ((sx > 0.6 || p[0] > 3) && p[1] + 2.2 <= DEPTH ? 'down' : p[0] > 3 ? 'left' : 'right'));
+        placeBubble(p, translated(a.label), a.dir || ((sx > 0.6 || p[0] > 3) && p[1] + 2.2 <= DEPTH ? 'down' : p[0] > 3 ? 'left' : 'right'));
         actInner.classList.toggle('six-breathe', !tapped && !REDUCED);
         act.style.display = '';
         act.onclick = () => { tapped = true; actInner.classList.remove('six-breathe'); onClick(); };
@@ -230,7 +230,7 @@ export function createReplay(svg, def) {
             wedgeEl.style.display = '';
             tween(pos, goal, s.ballMs, () => {
                 const rate = RATE[zoneOf(at[0], at[1])];
-                const lines = rate === undefined ? s.spot.lines.filter(l => !l.includes('{rate}')) : s.spot.lines.map(l => l.replace('{rate}', rate.toFixed(1)));
+                const lines = rate === undefined ? s.spot.lines.filter(l => !l.includes('{rate}')) : s.spot.lines.map(l => translated(l).replace('{rate}', rate.toFixed(1)));
                 showSpot(Object.assign({}, s.spot, { around: [id], lines }), pos);
                 armSpot(() => goStep(0, 0));
             });

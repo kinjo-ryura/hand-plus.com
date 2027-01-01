@@ -9,6 +9,7 @@
 <link rel="alternate" hreflang="ja" href="https://hand-plus.com/handball-recorder/privacy/">
 <link rel="alternate" hreflang="en" href="https://hand-plus.com/en/handball-recorder/privacy/">
 <link rel="alternate" hreflang="de" href="https://hand-plus.com/de/handball-recorder/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://hand-plus.com/en/handball-recorder/privacy/">
 <link rel="icon" type="image/png" sizes="32x32" href="../../../images/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../../../images/icon-180.png">
 <link rel="stylesheet" href="../../../style.css">
@@ -16,19 +17,19 @@
 <body>
 <header class="site">
     <div class="inner">
-        <a class="site-logo" href="../../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <a class="site-logo" href="../../"><img class="header-icon" src="../../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
         <nav aria-label="Site">
-            <a href="../../../#tools" hreflang="ja">Tools</a>
+            <a href="../../#tools">Tools</a>
             <a href="../../../board/" hreflang="ja">Board</a>
-            <a href="../../../#apps" hreflang="ja" aria-current="true">Apps</a>
+            <a href="../../#apps" aria-current="true">Apps</a>
         </nav>
     </div>
 </header>
 <div class="page-nav">
     <nav aria-label="Breadcrumb">
         <ol>
-            <li><a href="../../../">Home</a></li>
-            <li><a href="../../../handball-recorder/">Handball Log</a></li>
+            <li><a href="../../">Home</a></li>
+            <li><a href="../">Handball Log</a></li>
             <li aria-current="page">Privacy Policy</li>
         </ol>
     </nav>
@@ -42,15 +43,17 @@
 </div>
 <main>
     <h1>Privacy Policy</h1>
-    <p class="meta">Applies to: Handball Log (HandballRecorder) / the website hand-plus.com<br>Last updated: 8 November 2026</p>
+    <p class="meta">Applies to: Handball Log (HandballRecorder) / the website hand-plus.com<br>Last updated: 1 January 2027</p>
 
     <p>Handball Log (“the App”) and the website hand-plus.com run by the developer (“the Site”, including its demo pages) respect your privacy. This policy explains how information is handled in the App and on the Site.</p>
-    <p><strong>The App and the Site are handled differently.</strong> Only <strong>the Site</strong> includes an analytics tool; the App does not. Each section states which one it is about.</p>
+    <p><strong>The App and the Site are handled differently.</strong> Only <strong>the Site</strong> includes an analytics tool; the App does not. Each section states which one it is about. How we handle what you write on the Site’s board and question pages is set out in “9. What you write on the Site”.</p>
 
     <h2>1. Information we collect</h2>
-    <p>The developer does not collect your personal information. All data you enter in the App (match events, team information, player information, player photos, videos on your device and so on) is stored only on your own device and is never sent to the developer’s servers (the developer does not run any servers).</p>
+    <p><strong>About the App.</strong> The developer does not collect your personal information from the App. All data you enter in the App (match events, team information, player information, player photos, videos on your device and so on) is stored on your own device and is never sent to the developer.</p>
+    <p>In versions of the Android app that can record matches, if automatic backup is turned on for your device, the match events, team information and player information you have entered in the App are included in the backup and stored in your own Google Account. This is so that your records can be restored when you change devices or reinstall the App. The developer cannot see the contents of the backup. Data left on your device by YouTube playback is not included in the backup.</p>
     <p>However, if you use embedded YouTube playback in the App, Google (YouTube), a third party, may obtain information about your viewing. See “3. Sharing with and collection by third parties” and “4. Analytics, advertising and tracking” for details.</p>
     <p><strong>About the Site.</strong> To understand how the Site is viewed, we use an analytics service (Cloudflare Web Analytics). It collects statistics such as the path of the page viewed, the referrer, the browser type, the country and page performance, and <strong>does not collect information that identifies you</strong>. See “4. Analytics, advertising and tracking” for details.</p>
+    <p>The developer stores what you write on the Site’s board, in clip requests and in ruling questions. For where it is sent, what it is used for, how long it is kept and how to ask for it to be deleted, see “9. What you write on the Site”.</p>
 
     <h2>2. Network connections</h2>
     <p><strong>The App</strong> connects to the following external services. None of these connections send the data you have entered in the App.</p>
@@ -66,15 +69,20 @@
         <li>What is sent and received is your match events and team and player information (player photos are not sent). The connection is encrypted using the 6-digit code as the key</li>
         <li>The first time you open the sync screen, iOS asks for permission to use the local network. If you do not allow it, everything other than sync still works</li>
     </ul>
-    <p>In addition to the above, <strong>the Site</strong> connects to the following.</p>
+    <p><strong>The Site</strong> connects to the following external services.</p>
     <ul>
-        <li><strong>Cloudflare</strong>: analytics (Cloudflare Web Analytics). When you open a page, information about the page viewed and the referrer is sent</li>
+        <li><strong>GitHub</strong>: serving the Site’s pages, downloading match data, and storing and showing board posts</li>
+        <li><strong>Cloudflare</strong>: analytics (Cloudflare Web Analytics). When you open a page, information about the page viewed and the referrer is sent. We also use Cloudflare to receive and store board posts, clip requests and ruling questions, to check whether a submission comes from a person (Cloudflare Turnstile), to check board posts automatically, and for the counts on the “Find your player” page</li>
+        <li><strong>Anthropic</strong>: what you write in clip requests and ruling questions is sent there through Cloudflare (section 9)</li>
+        <li><strong>YouTube</strong>: embedded video playback (YouTube IFrame Player) on the pages of matches with video, the demo pages and the page introducing Handball Log</li>
     </ul>
 
     <h2>3. Sharing with and collection by third parties</h2>
-    <p>The developer does not share or sell your data to third parties (the developer does not hold your data).</p>
-    <p>On the other hand, embedded YouTube playback in the App uses a third-party service provided by Google (YouTube IFrame Player). When an embedded video is played, Google may collect viewing data such as playback actions and information about the adverts shown, and may link it with cookies, your IP address, your Google account and so on. This data is handled under Google’s privacy policy, and the developer cannot access it. For who is responsible for the collection and transmission to Google, and for your rights, see “8. Controller, legal basis and your rights”.</p>
+    <p>The developer does not sell your data to third parties. As the developer does not receive the data entered in the App, it is not shared with third parties either. What you write on the Site is sent to the recipients listed in section 9, to answer you or to publish it on the board.</p>
+    <p>Embedded YouTube playback in the App and on the Site uses a third-party service provided by Google (YouTube IFrame Player). When an embedded video is played, Google may collect viewing data such as playback actions and information about the adverts shown, and may link it with cookies, your IP address, your Google account and so on. This data is handled under Google’s privacy policy, and the developer cannot access it. For who is responsible for the collection and transmission to Google, and for your rights, see “8. Controller, legal basis and your rights”. <strong>On the Site, simply opening a page does not connect to Google. The connection starts when you start playing the video, including when you press a goal or another scene.</strong></p>
     <p>The Site’s analytics is a third-party service provided by Cloudflare, Inc. Because of how the connection works, your IP address is sent to Cloudflare, but <strong>Cloudflare states that it does not use IP addresses or User Agents to identify individuals (fingerprinting)</strong>. It is handled under the <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.</p>
+    <p>The posting screen of the board and the pages for clip requests and ruling questions use Cloudflare Turnstile to prevent automated submissions. Turnstile reads information such as your IP address and details of your browser. Cloudflare states that it uses this to detect bots and to improve that detection, not to identify individuals (<a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener noreferrer">about Turnstile</a>).</p>
+    <p>The Site’s pages are served from GitHub (GitHub Pages), and GitHub logs the IP addresses of visitors for security purposes (<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages" target="_blank" rel="noopener noreferrer">GitHub’s explanation</a>). The developer cannot see these logs.</p>
 
     <h2>4. Analytics, advertising and tracking</h2>
     <p><strong>The App</strong> does not include any analytics tools or advertising SDKs. The developer does not measure how you use the App.</p>
@@ -84,21 +92,28 @@
 
     <p><strong>The Site</strong> includes Cloudflare Web Analytics. It is used to understand how often each page is viewed, and has the following properties.</p>
     <ul>
-        <li><strong>It does not use cookies</strong> (nor does it store anything on your device, such as in localStorage). For this reason, we do not show a cookie consent banner</li>
+        <li><strong>It does not use cookies</strong> (nor does it store anything on your device, such as in localStorage)</li>
         <li><strong>It does not fingerprint you to identify individuals</strong>. A “visit” is counted by whether the referrer is another site, and viewers are not tracked or identified individually</li>
         <li><strong>The part of the URL after “?” (the query), after “#” and any credentials are removed before sending</strong>. Only the path of the page is recorded</li>
         <li>The developer only looks at the statistics as view counts per page, and does not use them to personalise adverts</li>
     </ul>
+    <p>On the “Find your player” page, we also count which players appear in the results and which kinds of links are pressed. We do not record the answers you choose or any information that identifies you. These records are deleted after 3 months.</p>
+    <p>As in the App, the embedded YouTube player on the Site may show adverts, and Google may collect viewing data using cookies and similar means (section 3).</p>
 
     <h2>5. Children’s privacy</h2>
     <p>The App does not knowingly collect personal information from children under 13.</p>
 
     <h2>6. Deleting your data</h2>
     <p>All data you record in the App is stored on your device. Deleting the App deletes all related data from your device.</p>
+    <p>Data stored in Android’s automatic backup remains even after you delete the App. You can delete it from “Backups” in Google Drive.</p>
+    <p>If you want something you wrote on the Site to be deleted, see “9. What you write on the Site”.</p>
 
     <h2>7. Changes to this policy</h2>
     <p>This policy may change without notice. Any important change will be announced on this page.</p>
     <ul>
+        <li>1 January 2027: Revised to reflect that videos on the Site no longer connect to YouTube (Google) until you start playing them (section 3)</li>
+        <li>1 January 2027: Added a section on how we handle what you write on the Site’s board, in clip requests and in ruling questions (section 9; Contact is now section 10). Added GitHub, Anthropic, YouTube and the uses of Cloudflare other than analytics to the Site’s network connections, and revised the statements “the developer does not run any servers” and “the developer does not hold your data” to match how things actually work (sections 1–4, 6 and 8)</li>
+        <li>1 January 2027: Added information about automatic backup in the Android app (sections 1 and 6)</li>
         <li>8 November 2026: Added that the App asks for consent on its own screen before embedded YouTube playback (version 1.7.0 and later) (section 4). Added a section on the controller, legal basis and your rights (section 8). Added an email address to Contact (section 9)</li>
         <li>8 November 2026: Added checking for a new version (Apple) and sync with a nearby device to the App’s network connections. Updated the data downloaded from GitHub to match the current feature name (Featured matches) (section 2). Published the English version</li>
         <li>27 August 2026: Stated that this policy also covers the website hand-plus.com, and separated the App and the Site in each section. Added the introduction of analytics (Cloudflare Web Analytics) on the Site (sections 1–4)</li>
@@ -110,16 +125,41 @@
     <p>This section gives the information that the General Data Protection Regulation (GDPR) and similar laws in the EU, the European Economic Area (EEA), the UK and Switzerland require for embedded YouTube playback in the App.</p>
     <ul>
         <li><strong>Controller</strong>: Kinjo Ryura (an individual developer in Japan). Contact: <a href="mailto:handball.analysis.app@gmail.com">handball.analysis.app@gmail.com</a></li>
-        <li><strong>Information and purposes</strong>: The developer does not process your personal data. When the embedded player loads, information such as your device’s IP address, cookies and how you interact with videos is sent to Google, which uses it to deliver videos, show and personalise adverts, and analyse usage (sections 3 and 4)</li>
+        <li><strong>Information and purposes</strong>: The developer does not receive your personal data in connection with this playback. When the embedded player loads, information such as your device’s IP address, cookies and how you interact with videos is sent to Google, which uses it to deliver videos, show and personalise adverts, and analyse usage (sections 3 and 4)</li>
         <li><strong>Legal basis</strong>: Your consent (Article 6(1)(a) GDPR). You can withdraw your consent at any time (section 4). Withdrawing it does not affect the lawfulness of processing before the withdrawal</li>
         <li><strong>Relationship with Google</strong>: For the collection of information when the embedded player loads and its transmission to Google, the developer and Google (Google Ireland Limited in the EEA and Switzerland, Google LLC elsewhere) may be joint controllers (Article 26 GDPR). The developer is responsible for explaining and obtaining your consent before the transmission and for providing the information in this section. Google is the controller for processing after the transmission, under the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>. The developer does not receive or have access to the transmitted information. You can exercise your rights against either the developer or Google</li>
         <li><strong>Retention and transfers outside the EU</strong>: The developer does not store the information. How long Google keeps it, and the safeguards for transfers outside the EU (such as to the United States), are set out in the Google Privacy Policy</li>
         <li><strong>Providing the information is optional</strong>: If you do not consent, features that do not use YouTube still work. The developer does not carry out automated decision-making, including profiling</li>
-        <li><strong>Your rights</strong>: You have the right to request access to, rectification or erasure of your data, restriction of processing, to object, and to data portability. As the developer holds no data, you can also make requests about data held by Google through your Google Account settings or the contact points in the Google Privacy Policy</li>
+        <li><strong>Your rights</strong>: You have the right to request access to, rectification or erasure of your data, restriction of processing, to object, and to data portability. As the developer holds no data about this playback, you can also make requests about data held by Google through your Google Account settings or the contact points in the Google Privacy Policy</li>
         <li><strong>Complaints</strong>: You have the right to lodge a complaint with a supervisory authority (data protection authority), in particular in the country where you live, where you work or where you believe an infringement took place</li>
     </ul>
 
-    <h2>9. Contact</h2>
+    <h2>9. What you write on the Site</h2>
+    <p>There are 3 places on the Site where you can write and send text: the <a href="../../../board/" hreflang="ja">Handball board (in Japanese)</a>, the clip requests on the <a href="../../../kirinuki/" hreflang="ja">Find the times for a highlight clip (in Japanese)</a> page, and the ruling questions on the <a href="../../../judge/" hreflang="ja">Ask about a handball ruling (in Japanese)</a> page.</p>
+    <p><strong>The developer does not record the name, IP address or device information of the person writing</strong> (if you post on the board while logged in to GitHub, your account name is public). However, if your text contains a name or contact details, they are stored as part of the text.</p>
+    <h3>Clip requests and ruling questions</h3>
+    <ul>
+        <li><strong>Where it is sent</strong>: What you write and the conversation so far are sent through Cloudflare to Claude, an AI by Anthropic (United States)</li>
+        <li><strong>What it is used for</strong>: To create and return an answer, and for the developer to read later and improve how answers are given. To check those improvements, stored conversations may be sent to Claude again</li>
+        <li><strong>How long it is kept</strong>: The conversation and the answers are stored at Cloudflare with the date and time, and are <strong>deleted automatically after 90 days</strong>. However, copies exported to improve the answers, and text copied into the developer’s private work records, may remain after 90 days</li>
+        <li><strong>How Anthropic handles it</strong>: Anthropic states that it deletes the text it receives and the answers within 30 days and does not use them to train AI. It may keep them longer in some cases, such as a suspected breach of its terms of use (<a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" target="_blank" rel="noopener noreferrer">Anthropic’s explanation</a>)</li>
+    </ul>
+    <h3>Board posts</h3>
+    <ul>
+        <li><strong>Where it is sent</strong>: Posts written in the board’s form are sent through Cloudflare to GitHub (United States) and first stored in a place only the developer can read. An AI at Cloudflare then automatically checks whether the content may be published</li>
+        <li><strong>Publication</strong>: If there is no problem, the post appears in a public place on GitHub and on the board, where <strong>anyone can read it</strong>. If the automatic check cannot decide, the developer reads the post and decides whether to publish it</li>
+        <li><strong>How long it is kept</strong>: There is no fixed period. Posts that were not published also remain in the place only the developer can read. The title and the beginning of the text of a topic are also stored at Cloudflare as the image shown when the topic is shared</li>
+        <li><strong>Posts written while logged in to GitHub</strong>: These are sent directly to GitHub and published with your account name. They are handled under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a></li>
+    </ul>
+    <h3>If you want something deleted</h3>
+    <p>Send us the following by email or on X (see “10. Contact”). We will delete what we find.</p>
+    <ul>
+        <li><strong>Board posts</strong>: the URL of the topic and the beginning of the post you want deleted</li>
+        <li><strong>Clip requests and ruling questions</strong>: roughly when you sent it and what you wrote</li>
+    </ul>
+    <p>Because we do not record who wrote something, we may be unable to delete it if we cannot find it from what you tell us. Posts published on the board may remain in search engines or in copies made by other people even after they are deleted.</p>
+
+    <h2>10. Contact</h2>
     <p>Please send questions or corrections about this policy, or requests to exercise the rights above, to:</p>
     <ul>
         <li>Email: <a href="mailto:handball.analysis.app@gmail.com">handball.analysis.app@gmail.com</a></li>
@@ -128,12 +168,12 @@
 </main>
 <footer class="site">
     <p>
-        <a href="../../../handball-recorder/" hreflang="ja">Handball Log</a>
-        ·
-        <a href="../privacy/">Privacy</a>
-        ·
+        <a href="../">Handball Log</a>
+         · 
+        <a href="./">Privacy</a>
+         · 
         <a href="../support/">Support</a>
-        ·
+         · 
         <a href="../../../handball-recorder/licenses/" hreflang="ja">Open-source licenses</a>
     </p>
     <p>&copy; Hand Plus</p>

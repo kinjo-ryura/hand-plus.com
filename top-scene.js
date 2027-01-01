@@ -1,6 +1,8 @@
 (() => {
     "use strict";
 
+    const translated = (text) => window.TEXT?.[text] ?? text;
+    const here = document.currentScript.src;
     const scene = document.getElementById("top-scene");
     if (!scene || !matchMedia("(scripting: enabled)").matches) return;
 
@@ -21,11 +23,11 @@
     const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42;
     const FOUL = 1, THROW_IN = 4;
     const SAYS = {
-        [FOUL]: [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]],
-        2: [[1.1, 3.5, "得点"]],
-        3: [[0, 1.6, "スローオフ"]],
-        [THROW_IN]: [[0.5, 2.9, "スローイン"]],
-        5: [[0.6, 3, "ゴールキーパースロー"]],
+        [FOUL]: [[0, 1.9, translated("ホールディング（つかむ違反）")], [1.9, 4.2, translated("フリースローで再開")]],
+        2: [[1.1, 3.5, translated("得点")]],
+        3: [[0, 1.6, translated("スローオフ")]],
+        [THROW_IN]: [[0.5, 2.9, translated("スローイン")]],
+        5: [[0.6, 3, translated("ゴールキーパースロー")]],
     };
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
     const OURS = [
@@ -663,7 +665,7 @@
     }
 
     const rows = [...title.children].map((row) => {
-        const letters = [...row.textContent].map((letter) => Object.assign(document.createElement("i"), { textContent: letter }));
+        const letters = [...row.textContent].map((letter) => Object.assign(document.createElement("i"), { textContent: letter === " " ? "\u00a0" : letter }));
         row.replaceChildren(...letters);
         return letters;
     });
@@ -683,7 +685,7 @@
     const scrolled = () => clamp(-scene.getBoundingClientRect().top / Math.max(1, scene.offsetHeight - height));
     const attack = document.getElementById("attack"), defense = document.getElementById("defense");
     const moves = [...attack.querySelectorAll("[data-move]")];
-    const worker = new Worker("motion-worker.js");
+    const worker = new Worker(new URL("motion-worker.js", here));
     const laps = [0, 0];
     let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = false, last, chosen;
     function next() {
@@ -792,7 +794,7 @@
             if (!found || thrown(found.start) - n < LEAST) return;
             const [white, , number] = frame(found.start).subarray(POINTS), blue = white === 1, who = KEEPERS[blue ? 0 : 1] + number;
             shot = { ...found, blue, who, spot: [...joint(who, "head").subarray(0, 2)] };
-            corners.setAttribute("aria-label", blue ? "狙う隅" : "キーパーが止めに行く隅");
+            corners.setAttribute("aria-label", blue ? translated("狙う隅") : translated("キーパーが止めに行く隅"));
             corners.classList.toggle("mouth", !blue);
         }
         const caught = shot.phase === "feed" && behind === 1 && choice(n, (number) => number === PIVOT, 1);

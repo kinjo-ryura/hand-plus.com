@@ -1,6 +1,7 @@
 const NS = 'http://www.w3.org/2000/svg';
+const translated = (text) => globalThis.TEXT?.[text] ?? text;
 const EYE = 1.8;
-const RATE = { '6m 線の近く': 69.7, 'ウイング': 64.5, '9m 線のあたり': 43.2 };
+const RATE = { near: 69.7, wing: 64.5, nine: 43.2 };
 
 function el(name, attrs = {}, parent) {
     const e = document.createElementNS(NS, name);
@@ -22,14 +23,14 @@ function arcPts2(side, degFrom, degTo, D, n = 24) {
 }
 function zonePoints(key) {
     const W = WING_DEG, N = NINE_DEG, A = NEAR_OUT, B = FAR_OUT, I = NEAR_IN, M = WING_MAX, O = WING_OUT;
-    if (key === '6m 線の近く') return [...arcPts2(-1, W, 0, A), ...arcPts2(1, 0, W, A), ...arcPts2(1, W, 0, I), ...arcPts2(-1, 0, W, I)];
-    if (key === 'ウイング-L') return [...arcPts2(-1, W, M, I), ...arcPts2(-1, M, W, O)];
-    if (key === 'ウイング-R') return [...arcPts2(1, W, M, I), ...arcPts2(1, M, W, O)];
+    if (key === 'near') return [...arcPts2(-1, W, 0, A), ...arcPts2(1, 0, W, A), ...arcPts2(1, W, 0, I), ...arcPts2(-1, 0, W, I)];
+    if (key === 'wing-L') return [...arcPts2(-1, W, M, I), ...arcPts2(-1, M, W, O)];
+    if (key === 'wing-R') return [...arcPts2(1, W, M, I), ...arcPts2(1, M, W, O)];
     return [...arcPts2(-1, N, 0, A), ...arcPts2(1, 0, N, A), ...arcPts2(1, N, 0, B), ...arcPts2(-1, 0, N, B)];
 }
 function zoneKey(x, y) {
     const z = zoneOf(x, y);
-    return z === 'ウイング' ? (x < 0 ? 'ウイング-L' : 'ウイング-R') : z;
+    return z === 'wing' ? (x < 0 ? 'wing-L' : 'wing-R') : z;
 }
 function zoneOf(x, y) {
     const ax = Math.abs(x);
@@ -37,10 +38,10 @@ function zoneOf(x, y) {
     const psi = ax <= 1.5 ? 0 : Math.atan2(ax - 1.5, y) * 180 / Math.PI;
     if (y < 0 || D < NEAR_IN) return null;
     if (D < NEAR_OUT) {
-        if (psi <= WING_DEG) return '6m 線の近く';
-        return psi <= WING_MAX && D < WING_OUT ? 'ウイング' : null;
+        if (psi <= WING_DEG) return 'near';
+        return psi <= WING_MAX && D < WING_OUT ? 'wing' : null;
     }
-    if (D < FAR_OUT && psi <= NINE_DEG) return '9m 線のあたり';
+    if (D < FAR_OUT && psi <= NINE_DEG) return 'nine';
     return null;
 }
 
@@ -62,7 +63,7 @@ function drawCourt(svg, depth = 10.5) {
     el('rect', { x: -1.56, y: -0.12, width: 0.06, height: 0.12, fill: '#d7263d' }, svg);
     el('rect', { x: 1.5, y: -0.12, width: 0.06, height: 0.12, fill: '#d7263d' }, svg);
     const zones = {};
-    for (const key of ['6m 線の近く', 'ウイング-L', 'ウイング-R', '9m 線のあたり']) {
+    for (const key of ['near', 'wing-L', 'wing-R', 'nine']) {
         zones[key] = el('polygon', { points: zonePoints(key).map(p => p.join(',')).join(' '), fill: ZONE_FILL, stroke: ZONE_STROKE, 'stroke-width': 0.04, 'stroke-linejoin': 'round', opacity: 0, style: 'transition: opacity .25s' }, svg);
     }
     return zones;
@@ -95,14 +96,14 @@ function makeCourt(svg, onMove, start) {
     const pulse = el('circle', { r: 0.9, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.12, class: 'gv-pulse' }, svg);
     const dot = el('circle', { r: 0.55, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': 0.1, style: 'cursor:grab' }, svg);
     const label = el('text', { 'font-size': 0.5, fill: '#ffffff', stroke: '#1a1a1a', 'stroke-width': 0.14, 'paint-order': 'stroke', 'text-anchor': 'middle', 'font-weight': 700, style: 'pointer-events:none' }, svg);
-    label.textContent = 'シューター';
+    label.textContent = translated('シューター');
     const hint = el('g', { style: 'pointer-events:none' }, svg);
     const callout = el('g', { class: 'gv-callout' }, hint);
     const bubble = el('g', {}, callout);
     el('path', { d: 'M 0 0 L 0.5 -0.35 L 0.5 0.35 Z', fill: '#ffffff' }, bubble);
     el('rect', { x: 0.45, y: -0.65, width: 4.1, height: 1.3, rx: 0.35, fill: '#ffffff' }, bubble);
     const hintText = el('text', { x: 2.5, y: 0.2, 'font-size': 0.6, 'font-weight': 700, fill: '#111111', 'text-anchor': 'middle' }, callout);
-    hintText.textContent = '動かしてみて';
+    hintText.textContent = translated('動かしてみて');
     function render() {
         const key = zoneKey(pos.x, pos.y);
         for (const k in zones) zones[k].setAttribute('opacity', k === key ? 1 : 0.4);
@@ -245,11 +246,11 @@ function drawView(svg, x, y) {
 
     const zone = zoneOf(x, y), rate = zone ? RATE[zone] : null;
     const label = el('text', { x: 16, y: 27, 'font-size': 15, fill: '#ffffff' }, svg);
-    el('tspan', { 'fill-opacity': 0.85 }, label).textContent = 'この';
-    el('tspan', { fill: rate === null ? '#ffffff' : ZONE_LABEL, 'font-weight': 700 }, label).textContent = 'ゾーン';
-    el('tspan', { 'fill-opacity': 0.85 }, label).textContent = 'からの決定率';
+    translated('この<b>ゾーン</b>からの決定率').split(/<\/?b>/).forEach((part, i) => {
+        el('tspan', i === 1 ? { fill: rate === null ? '#ffffff' : ZONE_LABEL, 'font-weight': 700 } : { 'fill-opacity': 0.85 }, label).textContent = part;
+    });
     el('text', { x: 16, y: 64, 'font-size': 36, 'font-weight': 700, fill: '#ffffff' }, svg).textContent = rate === null ? '—' : rate.toFixed(1) + '%';
-    if (rate === null) el('text', { x: 16, y: 84, 'font-size': 12, fill: '#ffffff', opacity: 0.75 }, svg).textContent = 'ここからはほとんど打たない';
+    if (rate === null) el('text', { x: 16, y: 84, 'font-size': 12, fill: '#ffffff', opacity: 0.75 }, svg).textContent = translated('ここからはほとんど打たない');
 
     stripedBar(svg, cam, [-1.5, 0, 0], [-1.5, 0, 2], 10, 0.04, false);
     stripedBar(svg, cam, [1.5, 0, 0], [1.5, 0, 2], 10, 0.04, false);
@@ -259,4 +260,4 @@ function drawView(svg, x, y) {
 const viewSvg = document.getElementById('gvView');
 if (viewSvg) makeCourt(document.getElementById('gvCourt'), (x, y) => drawView(viewSvg, x, y), [LOOP[0][0], LOOP[0][1]]);
 
-export { el, drawCourt, zoneOf, RATE };
+export { el, drawCourt, zoneOf, RATE, translated };

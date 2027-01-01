@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>Handball Log | Record and analyse handball matches</title>
+<meta name="description" content="Completely free. An iOS app to record handball matches and analyse them with stats such as the shot success rate. Look back on your match videos with data, too. Try it with real matches in your browser, without installing the app.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://hand-plus.com/en/handball-recorder/">
+<meta property="og:title" content="Handball Log — look back on match videos with data">
+<meta property="og:description" content="Completely free. An iOS app to record handball matches and look back on the video with data. Try it with real matches in your browser, without installing the app.">
+<meta property="og:image" content="https://hand-plus.com/en/handball-recorder/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hand-plus.com/en/handball-recorder/">
+<link rel="alternate" hreflang="ja" href="https://hand-plus.com/handball-recorder/">
+<link rel="alternate" hreflang="en" href="https://hand-plus.com/en/handball-recorder/">
+<link rel="alternate" hreflang="de" href="https://hand-plus.com/de/handball-recorder/">
+<link rel="alternate" hreflang="x-default" href="https://hand-plus.com/en/handball-recorder/">
+<link rel="icon" type="image/png" sizes="32x32" href="../../images/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../../images/icon-180.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../handball-recorder/demo/demo.css">
+</head>
+<body>
+<header class="site">
+    <div class="inner">
+        <a class="site-logo" href="../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="Site">
+            <a href="../#tools">Tools</a>
+            <a href="../../board/" hreflang="ja">Board</a>
+            <a href="../#apps" aria-current="true">Apps</a>
+        </nav>
+    </div>
+</header>
+<div class="page-nav">
+    <nav aria-label="Language">
+        <ul>
+            <li><a href="../../handball-recorder/" hreflang="ja" lang="ja">日本語</a></li>
+            <li aria-current="true">English</li>
+            <li><a href="../../de/handball-recorder/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+    </nav>
+</div>
+<main>
+    <section class="hero">
+        <img class="app-icon" src="../../handball-recorder/images/icon-180.png" alt="Handball Log app icon" width="120" height="120">
+        <h1>Handball Log</h1>
+        <p class="tagline"><span>Completely free.</span> <span>Look back on match videos with data</span></p>
+    </section>
+
+    <p class="layer-prompt">Which are you?</p>
+    <details class="layer" id="record">
+        <summary><span class="layer-name">Coach, team staff or player</span></summary>
+        <div class="layer-body">
+            <section class="feature">
+                <h2>Record with just a tap</h2>
+                <figure class="screens">
+                    <div class="screens-track">
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/recording-1.jpg" width="828" height="1792" loading="lazy" alt="Recording while watching the video (record buttons and event timeline)">
+                                <span class="shot-label" style="left: 50%; top: 82%;">↓ Tap Goal</span>
+                                <span class="shot-box" style="left: 34.5%; top: 86.9%; width: 31%; height: 8.8%; border-radius: 999px;"></span>
+                            </div>
+                        </div>
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="../../handball-recorder/images/recording-2.jpg" width="828" height="1792" loading="lazy" alt="Choosing the player who scored">
+                                <span class="shot-label" style="left: 38.5%; top: 63.5%;">↓ Choose who scored</span>
+                                <span class="shot-box" style="left: 27%; top: 68%; width: 23%; height: 12%;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="screens-dots"></div>
+                </figure>
+            </section>
+
+            <section class="feature">
+                <h2>Stats add up automatically</h2>
+                <figure class="screens">
+                    <div class="screens-track">
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/stats-summary.jpg" width="828" height="1792" loading="lazy" alt="Match summary (score, shot success rate by team, by half)">
+                                <span class="shot-label" style="left: 50%; top: 25.2%;">See the shot success rate</span>
+                                <span class="shot-box" style="left: 4%; top: 28.7%; width: 92%; height: 21.7%;"></span>
+                            </div>
+                        </div>
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/share-preview.jpg" width="828" height="1792" loading="lazy" alt="Stats card to share (score, top scorers, goal difference over time)">
+                                <span class="shot-label" style="left: 50%; top: 22%;">Share the stats</span>
+                                <span class="shot-box" style="left: 5.5%; top: 24.3%; width: 89%; height: 57%;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="screens-dots"></div>
+                </figure>
+            </section>
+
+            <section class="feature">
+                <h2>Find any moment in the video</h2>
+                <div data-demo data-match="2025-12-21-5c775e8b" data-view="minimal">
+                    <div class="demo-video-wrap" data-demo-video-wrap hidden>
+                        <div data-demo-video-mount></div>
+                    </div>
+                    <div class="demo-status" data-demo-status>Loading…</div>
+                    <div data-demo-result></div>
+                </div>
+                <p class="cta">
+                    <a class="button" href="../../handball-recorder/demo/list/" hreflang="ja">Choose another match (in Japanese)</a>
+                </p>
+            </section>
+        </div>
+    </details>
+
+    <details class="layer" id="watch">
+        <summary><span class="layer-name">Handball fan</span></summary>
+        <div class="layer-body">
+            <section class="feature">
+                <h2>Enjoy matches with data</h2>
+                <figure class="screens">
+                    <div class="screens-track">
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/match-list.jpg" width="828" height="1792" loading="lazy" alt="Match list right after installing (real matches from Japan)">
+                                <span class="shot-label" style="left: 50%; top: 25.8%;">Real matches are included</span>
+                                <span class="shot-box" style="left: 3.5%; top: 28.3%; width: 93%; height: 32.6%;"></span>
+                            </div>
+                        </div>
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/stats-summary.jpg" width="828" height="1792" loading="lazy" alt="Match summary (score, shot success rate by team, by half)">
+                                <span class="shot-label" style="left: 50%; top: 25.2%;">See the shot success rate</span>
+                                <span class="shot-box" style="left: 4%; top: 28.7%; width: 92%; height: 21.7%;"></span>
+                            </div>
+                        </div>
+                        <div class="screens-slide">
+                            <div class="shot">
+                                <img src="images/score-diff.jpg" width="828" height="1792" loading="lazy" alt="Chart of the goal difference over time (both halves)">
+                                <span class="shot-label" style="left: 50%; top: 12.9%;">See the momentum</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="screens-dots"></div>
+                </figure>
+            </section>
+
+            <section class="feature">
+                <h2>Watch the moments you like</h2>
+                <div data-demo data-match="2026-08-30-kagoshima-vs-toyama" data-view="minimal">
+                    <div class="demo-video-wrap" data-demo-video-wrap hidden>
+                        <div data-demo-video-mount></div>
+                    </div>
+                    <div class="demo-status" data-demo-status>Loading…</div>
+                    <div data-demo-result></div>
+                </div>
+            </section>
+
+            <p class="cta">
+                <a class="button" href="../../handball-recorder/demo/list/" hreflang="ja">Choose another match (in Japanese)</a>
+            </p>
+        </div>
+    </details>
+
+    <p class="cta">
+        <a class="app-store-badge" href="https://apps.apple.com/app/id6762165079"><img src="../images/app-store-badge.svg" alt="Download on the App Store" width="152" height="56"></a>
+        <a class="button" href="../../handball-recorder/android/" hreflang="ja">Android version (in Japanese)</a>
+    </p>
+    <p class="cta-try"><a href="../../handball-recorder/demo/" hreflang="ja">Try it without the app (in Japanese)</a></p>
+
+    <section class="audience">
+        <h2>Requirements</h2>
+        <ul>
+            <li>Devices: <strong class="hl">iPhone / iPad</strong></li>
+            <li>Videos: match videos on <strong class="hl">YouTube</strong> and videos saved in the <strong class="hl">Photos app</strong>. Videos in the Photos app work even in a hall without Wi-Fi</li>
+            <li>A macOS version is under consideration, depending on demand</li>
+        </ul>
+    </section>
+
+</main>
+<footer class="site">
+    <p>
+        X (<a href="https://x.com/handballballbal">@handballballbal</a>) · Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>) · YouTube (<a href="https://www.youtube.com/@handball-analysis">@handball-analysis</a>)
+    </p>
+    <p>
+        <a href="./">Handball Log</a>
+         · 
+        <a href="privacy/">Privacy</a>
+         · 
+        <a href="support/">Support</a>
+         · 
+        <a href="../../handball-recorder/licenses/" hreflang="ja">Open-source licenses</a>
+    </p>
+    <p>&copy; Hand Plus</p>
+</footer>
+<script src="../text.js"></script>
+<script src="../../handball-recorder/lp.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
+</body>
+</html>
