@@ -69,12 +69,15 @@ window.TEXT = {
     "シュートチャンスを作れた": "zur Wurfchance gekommen",
     "ここからの決定率は {rate}%": "Trefferquote von hier: {rate} %",
     "タップで最初から": "Tippen für einen Neustart",
-    "{n} 回目の攻め": "Angriff {n}",
-    "{n} 回目の守り": "Abwehr {n}",
     "あなたの勝ち": "Du gewinnst",
     "3 回の攻防、{score} で勝ちました": "3 Angriffe, 3 Abwehren: {score} gewonnen",
+    "{n} 人目の勝者": "Als {n}. gewonnen",
     "相手の勝ち": "Der Gegner gewinnt",
     "3 回の攻防、{score} で負けました": "3 Angriffe, 3 Abwehren: {score} verloren",
+    "{n} 人が負けた": "Bisher verloren: {n}",
     "引き分け": "Unentschieden",
-    "3 回の攻防、{score} で引き分けました": "3 Angriffe, 3 Abwehren: {score} unentschieden"
+    "3 回の攻防、{score} で引き分けました": "3 Angriffe, 3 Abwehren: {score} unentschieden",
+    "{n} 人目の引き分け": "Unentschieden Nr. {n}",
+    "{n} 回目の攻め": "Angriff {n}",
+    "{n} 回目の守り": "Abwehr {n}"
 };
