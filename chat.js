@@ -1,5 +1,7 @@
 const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 const AVATAR = new URL("kirinuki/images/assistant.jpg", import.meta.url).href;
+const CHECKING = "ボットでないことを確認しています。済んだら、そのまま送ります。";
+const CHECK_WAIT_MS = 30000;
 
 let turnstileLoading = null;
 
@@ -116,25 +118,45 @@ export function startChat({ url, sitekey, errors, questionMax, turnsMax, greetin
         node.append(row, check, note);
 
         let blocked = false;
-        const sync = () => { submit.disabled = blocked || !box.value.trim(); };
+        let held = false;
+        const sync = () => { submit.disabled = blocked || held || !box.value.trim(); };
         box.addEventListener("input", sync);
         sync();
 
+        let giveUp = null;
+        const hold = (on, text) => {
+            clearTimeout(giveUp);
+            if (on) giveUp = setTimeout(() => hold(false, errors.turnstile), CHECK_WAIT_MS);
+            held = on;
+            box.readOnly = on;
+            note.textContent = text;
+            sync();
+        };
+        const block = () => {
+            blocked = true;
+            hold(false, errors.unavailable);
+        };
+
         let widget = null;
         loadTurnstile().then((turnstile) => {
-            if (check.isConnected) widget = turnstile.render(check, { sitekey, language: "ja", appearance: "interaction-only" });
-        }).catch(() => {
-            note.textContent = errors.unavailable;
-            blocked = true;
-            sync();
-        });
+            if (!check.isConnected) return;
+            widget = turnstile.render(check, {
+                sitekey,
+                language: "ja",
+                appearance: "interaction-only",
+                callback: (token) => { if (held) send(box.value, token); },
+                "error-callback": () => { if (held) hold(false, errors.turnstile); },
+                "unsupported-callback": block,
+            });
+        }).catch(block);
 
-        const send = async (said) => {
+        const issued = () => (widget === null ? "" : window.turnstile.getResponse(widget));
+        const send = async (said, turnstileToken = issued()) => {
             const text = said.trim();
-            if (!text || blocked) return;
-            const turnstileToken = widget === null ? "" : window.turnstile.getResponse(widget);
+            if (!text || blocked || !check.isConnected) return;
             if (!turnstileToken) {
-                note.textContent = errors.turnstile;
+                box.value = text;
+                hold(true, CHECKING);
                 return;
             }
             const question = { role: "user", text };
@@ -153,12 +175,7 @@ export function startChat({ url, sitekey, errors, questionMax, turnsMax, greetin
             event.preventDefault();
             send(box.value);
         });
-        const write = (text) => {
-            box.value = text;
-            sync();
-            box.focus();
-        };
-        return { node, send, write };
+        return { node, send };
     };
 
     const draw = () => {

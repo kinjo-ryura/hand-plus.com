@@ -48,12 +48,12 @@ function answerRow(answer) {
 }
 
 function formNodes(form, last) {
-    const { node, send, write } = form({
+    const { node, send } = form({
         label: last ? "返事" : "どんな場面だったか",
         sendLabel: last ? "送る" : "判定を聞く",
         placeholder: last ? "" : "誰が・何を・どの順でしたか",
     });
-    if (!last) return [choiceList("場面の例", EXAMPLES, write), node];
+    if (!last) return [choiceList("場面の例", EXAMPLES, send), node];
     if (last.kind !== "question") return [node];
     return [choiceList("選べる答え", [...last.choices, UNSURE], send), node];
 }

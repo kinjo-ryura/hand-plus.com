@@ -709,15 +709,18 @@
         worker.postMessage({ orders, seconds, from });
     }
     function soften() {
-        const [orders, ...rest] = last, firm = orders.find((order) => order.must_shoot);
+        let [orders, ...rest] = last;
+        const firm = orders.find((order) => order.must_shoot), lobbed = orders.find((order) => order.to === "lob");
         const known = orders.filter((order) => order.do !== "move" && order.do !== "feed");
         if (firm) delete firm.must_shoot;
-        else if (known.length === orders.length) return fail();
+        else if (lobbed) lobbed.to = anywhere();
+        else if (known.length < orders.length) orders = known;
+        else return fail();
         if (shot?.phase === "feed") {
             shot.side = undefined;
             turn("watch");
         }
-        send(firm ? orders : known, ...rest);
+        send(orders, ...rest);
     }
     const soonest = () => Math.ceil((t + LEAD) * RATE);
     function press(move) {
@@ -752,7 +755,7 @@
         scene.classList.add("plain");
         shot = undefined;
         focus = 0;
-        corners.hidden = feed.hidden = true;
+        corners.hidden = feed.hidden = lob.hidden = true;
         write(1);
     }
     function choose(button) {
@@ -771,7 +774,7 @@
         const late = frame(soonest())[LATE];
         for (const one of moves) one.disabled = one !== chosen && late > (one.dataset.move === "すぐ打つ" ? 1 : 0);
     }
-    const corners = document.getElementById("corners"), spots = [...corners.children], feed = document.getElementById("feed") ?? document.createElement("button");
+    const corners = document.getElementById("corners"), spots = [...corners.children], [feed, lob] = ["feed", "lob"].map((id) => document.getElementById(id) ?? document.createElement("button"));
     function turn(phase) {
         shot.phase = phase;
         shot.since = 0;
@@ -784,7 +787,7 @@
     function choice(n, wanted, most = SOON) {
         const start = seek(n + 1, wanted, most);
         if (start === Infinity) return;
-        for (const button of [...spots, feed]) button.setAttribute("aria-pressed", false);
+        for (const button of [...spots, feed, lob]) button.setAttribute("aria-pressed", false);
         return { phase: "aim", since: 0, start, picked: false };
     }
     function watch(dt) {
@@ -820,11 +823,17 @@
     }
     function place() {
         const shown = shot && focus >= 0.9, ready = shown && shot.phase === "aim" && behind === 0, fresh = shown && shot.picked && shot.since < 0.35;
-        corners.hidden = !(ready || (fresh && shot.phase === "watch"));
+        const aimed = fresh && shot.phase === "watch";
+        corners.hidden = !(ready || (aimed && shot.picked !== lob));
+        lob.hidden = !((ready && shot.blue) || (aimed && shot.picked === lob));
         feed.hidden = !((ready && shot.blue && shot.who !== PIVOT) || (fresh && shot.phase === "feed"));
         if (!feed.hidden) {
             const { x, y } = project(joint(PIVOT, "hip0")), low = project([0, 10, 0]).y + 48;
             Object.assign(feed.style, { left: Math.min(width - 60, Math.max(60, x)) + "px", top: Math.min(height * 0.66 - 40, Math.max(low, y)) + "px" });
+        }
+        if (!lob.hidden) {
+            const { x, y } = project([0, 10, 2]);
+            Object.assign(lob.style, { left: x + "px", top: Math.max(y - 40, 90) + "px" });
         }
         if (corners.hidden) return;
         const across = Math.min(width * 0.76, height * 0.5);
@@ -833,16 +842,20 @@
         Object.assign(corners.style, { left: a.x + "px", top: a.y + "px", width: b.x - a.x + "px", height: b.y - a.y + "px" });
     }
     function pick(button, phase, orders) {
-        shot.picked = true;
+        shot.picked = button;
         turn(phase);
         button.setAttribute("aria-pressed", true);
         send(orders, CHUNK, Math.max(shot.start + 1, Math.floor(t * RATE) + NEXT));
     }
+    const anywhere = () => CORNERS[Math.floor(Math.random() * CORNERS.length)];
     spots.forEach((spot, i) => spot.addEventListener("click", () => {
         if (shot?.phase !== "aim") return;
         const [ours, theirs] = shot.blue ? ["aim", "guard"] : ["guard", "aim"];
-        pick(spot, "watch", [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: CORNERS[Math.floor(Math.random() * CORNERS.length)] }]);
+        pick(spot, "watch", [{ do: ours, to: (shot.blue ? CORNERS : FACING)[i] }, { do: theirs, to: anywhere() }]);
     }));
+    lob.addEventListener("click", () => {
+        if (shot?.phase === "aim") pick(lob, "watch", [{ do: "aim", to: "lob" }, { do: "guard", to: anywhere() }]);
+    });
     feed.addEventListener("click", () => {
         if (shot?.phase !== "aim") return;
         const [x, y] = joint(shot.who, "head"), [px, py] = joint(PIVOT, "head"), far = Math.hypot(x - px, y - py) + 3;
