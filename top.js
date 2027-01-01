@@ -1,6 +1,8 @@
 (async () => {
     "use strict";
 
+    const translated = (text) => window.TEXT?.[text] ?? text;
+    const board = new URL("board/", document.currentScript.src);
     const list = document.getElementById("topics");
     if (!list) return;
 
@@ -8,10 +10,11 @@
 
     function row(issue) {
         const link = document.createElement("a");
-        link.href = `board/?n=${issue.number}`;
+        link.href = `${board}?n=${issue.number}`;
+        link.lang = "ja";
         link.textContent = issue.title;
         const replies = document.createElement("span");
-        replies.textContent = `返信 ${issue.comments} 件`;
+        replies.textContent = translated("返信 {n} 件").replace("{n}", issue.comments);
         const item = document.createElement("li");
         item.append(link, replies);
         return item;

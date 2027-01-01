@@ -1,5 +1,7 @@
 import init, { requiredIdCount, buildMatchView } from './wasm/handball_toolkit_wasm.js';
 
+const translated = (text) => window.TEXT?.[text] ?? text;
+
 const RAW_BASE = 'https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main';
 
 const DEFAULT_SLUG = '2025-12-20-f352ea46';
@@ -30,16 +32,16 @@ const PLAYBACK_POLL_MS = 250;
 const SEEK_SETTLE_WINDOW_SECONDS = 1;
 
 const ERROR_MESSAGES = {
-    invalidJson: '試合データの形式を読み取れませんでした（データが壊れている可能性があります）。',
-    decode: '試合データの内容を変換できませんでした。',
-    insufficientNewIds: '内部エラーが発生しました（ID の生成数が不足）。',
-    invalidUuid: '内部エラーが発生しました（ID の形式が不正）。',
+    invalidJson: translated('試合データの形式を読み取れませんでした（データが壊れている可能性があります）。'),
+    decode: translated('試合データの内容を変換できませんでした。'),
+    insufficientNewIds: translated('内部エラーが発生しました（ID の生成数が不足）。'),
+    invalidUuid: translated('内部エラーが発生しました（ID の形式が不正）。'),
 };
-const NETWORK_MESSAGE = 'データの取得に失敗しました。ネットワーク接続を確認して、もう一度お試しください。';
-const GENERIC_MESSAGE = '予期しないエラーが発生しました。';
+const NETWORK_MESSAGE = translated('データの取得に失敗しました。ネットワーク接続を確認して、もう一度お試しください。');
+const GENERIC_MESSAGE = translated('予期しないエラーが発生しました。');
 const NOT_FOUND_MESSAGES = {
-    match: 'この試合は見つかりませんでした。URL が正しくないか、配信が終了した可能性があります。',
-    highlight: 'このハイライトは見つかりませんでした。URL が正しくないか、配信が終了した可能性があります。',
+    match: translated('この試合は見つかりませんでした。URL が正しくないか、配信が終了した可能性があります。'),
+    highlight: translated('このハイライトは見つかりませんでした。URL が正しくないか、配信が終了した可能性があります。'),
 };
 
 class FetchError extends Error {
@@ -123,58 +125,91 @@ function showError(err) {
 }
 
 const YT_API_KEY = '__handballDemoYouTubeApi';
+const YT_API_TIMEOUT_MS = 15000;
 function loadYouTubeApi() {
     if (window[YT_API_KEY]) return window[YT_API_KEY];
-    window[YT_API_KEY] = new Promise((resolve) => {
+    window[YT_API_KEY] = new Promise((resolve, reject) => {
         if (window.YT && window.YT.Player) {
             resolve(window.YT);
             return;
         }
+        const tag = document.createElement('script');
+        const giveUp = () => {
+            clearTimeout(timer);
+            window[YT_API_KEY] = null;
+            reject(new FetchError(tag.src, null));
+        };
+        const timer = setTimeout(giveUp, YT_API_TIMEOUT_MS);
         const prev = window.onYouTubeIframeAPIReady;
         window.onYouTubeIframeAPIReady = () => {
+            clearTimeout(timer);
             if (typeof prev === 'function') prev();
             resolve(window.YT);
         };
-        const tag = document.createElement('script');
         tag.src = 'https://www.youtube.com/iframe_api';
+        tag.onerror = giveUp;
         document.head.appendChild(tag);
     });
     return window[YT_API_KEY];
 }
 
+let videoId = null;
 let player = null;
-let playerVideoId = null;
+let playWhenReady = null;
 
-async function setupVideo(videoId) {
-    if (!videoId) {
-        els.videoWrap.hidden = true;
-        return null;
-    }
-    els.videoWrap.hidden = false;
-    const YT = await loadYouTubeApi();
+function showVideoGate(id) {
+    videoId = id;
+    els.videoWrap.hidden = !id;
+    if (!id) return;
+    const gate = el('button', 'video-gate');
+    gate.type = 'button';
+    gate.append(el('span', 'button primary'), el('span', 'video-gate-note'));
+    gate.addEventListener('click', () => withPlayer(() => player.playVideo()));
+    els.videoMount.replaceChildren(gate);
+    setVideoGate(translated('動画を再生'), translated('動画か下のシーンを押すと、YouTube（Google）に接続します'));
+}
+
+function setVideoGate(label, note) {
+    const gate = els.videoMount.firstElementChild;
+    gate.disabled = !note;
+    gate.firstElementChild.textContent = label;
+    gate.lastElementChild.textContent = note;
+}
+
+function withPlayer(play) {
     if (player) {
-        if (videoId !== playerVideoId) {
-            player.cueVideoById(videoId);
-            playerVideoId = videoId;
-        }
-        return videoId;
+        play();
+        return;
     }
-    await new Promise((resolve) => {
-        player = new YT.Player(els.videoMount, {
+    const loading = playWhenReady !== null;
+    playWhenReady = play;
+    if (!loading) loadPlayer();
+}
+
+async function loadPlayer() {
+    setVideoGate(translated('読み込み中…'), '');
+    try {
+        const YT = await loadYouTubeApi();
+        const created = new YT.Player(els.videoMount, {
             videoId,
             playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
-            events: { onReady: () => resolve() },
+            events: {
+                onReady: () => {
+                    player = created;
+                    playWhenReady();
+                },
+            },
         });
-    });
-    playerVideoId = videoId;
-    return videoId;
+    } catch (err) {
+        console.error('[demo]', err);
+        playWhenReady = null;
+        setVideoGate(translated('もう一度再生'), translated('動画を読み込めませんでした。ネットワーク接続を確認してください'));
+    }
 }
 
 function seekPlayer(seconds) {
-    if (!player) return false;
     player.seekTo(seconds, true);
     player.playVideo();
-    return true;
 }
 
 function revealVideo() {
@@ -185,9 +220,9 @@ function revealVideo() {
 }
 
 function seekTo(seconds) {
-    if (!player) return;
+    if (!videoId) return;
     revealVideo();
-    seekPlayer(seconds);
+    withPlayer(() => seekPlayer(seconds));
 }
 
 function onResultClick(event) {
@@ -248,10 +283,10 @@ function syncPlayAllButton() {
     const b = playAll.button;
     if (!b) return;
     if (playAll.state === 'playing') {
-        b.textContent = '停止（' + (playAll.index + 1) + ' / ' + playAll.clips.length + '）';
+        b.textContent = translated('停止（{n} / {all}）').replace('{n}', playAll.index + 1).replace('{all}', playAll.clips.length);
         b.classList.add('playing');
     } else {
-        b.textContent = 'すべて再生（' + playAll.clips.length + ' シーン）';
+        b.textContent = translated('すべて再生（{n} シーン）').replace('{n}', playAll.clips.length);
         b.classList.remove('playing');
     }
 }
@@ -265,8 +300,8 @@ function seekToCurrentClip() {
 }
 
 function playAllTick() {
-    if (playAll.state !== 'playing' || !player) return;
-    const now = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : null;
+    if (playAll.state !== 'playing') return;
+    const now = player.getCurrentTime();
     if (typeof now !== 'number' || Number.isNaN(now)) return;
     if (playAll.lastSeekTo != null && now < playAll.lastSeekTo - SEEK_SETTLE_WINDOW_SECONDS) return;
     if (now < playAll.clips[playAll.index].end) return;
@@ -288,15 +323,17 @@ function playAllTick() {
 }
 
 function startPlayAll(fromIndex) {
-    if (!playAll.clips.length || !player) return false;
+    if (!playAll.clips.length || !videoId) return false;
     const index = Number.isInteger(fromIndex) ? fromIndex : 0;
     if (index < 0 || index >= playAll.clips.length) return false;
-    playAll.state = 'playing';
-    playAll.index = index;
     revealVideo();
-    seekToCurrentClip();
-    clearInterval(playAll.timer);
-    playAll.timer = setInterval(playAllTick, PLAYBACK_POLL_MS);
+    withPlayer(() => {
+        playAll.state = 'playing';
+        playAll.index = index;
+        seekToCurrentClip();
+        clearInterval(playAll.timer);
+        playAll.timer = setInterval(playAllTick, PLAYBACK_POLL_MS);
+    });
     return true;
 }
 
@@ -318,7 +355,7 @@ function finishPlayAll() {
     playAll.timer = null;
     playAll.state = 'finished';
     playAll.lastSeekTo = null;
-    if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+    player.pauseVideo();
     markPlayingRow();
     syncPlayAllButton();
 }
@@ -370,21 +407,21 @@ function sectionLabel(text, note) {
 }
 
 function phaseLabel(kind, regularCount) {
-    if (kind === 'shootout') return '7m スローコンテスト';
-    if (regularCount === 1) return '前半';
-    if (regularCount === 2) return '後半';
-    return '延長 ' + (regularCount - 2);
+    if (kind === 'shootout') return translated('7m スローコンテスト');
+    if (regularCount === 1) return translated('前半');
+    if (regularCount === 2) return translated('後半');
+    return translated('延長 {n}').replace('{n}', regularCount - 2);
 }
 
 let tapHintDone = false;
 
 const PLAY_KIND_LABELS = {
-    goal: '得点',
-    shotMissed: 'シュートミス',
-    freeNote: 'メモ',
-    yellowCard: 'イエローカード',
-    twoMinuteSuspension: '2分間退場',
-    redCard: 'レッドカード',
+    goal: translated('得点'),
+    shotMissed: translated('シュートミス'),
+    freeNote: translated('メモ'),
+    yellowCard: translated('イエローカード'),
+    twoMinuteSuspension: translated('2分間退場'),
+    redCard: translated('レッドカード'),
 };
 
 function playerLabel(player) {
@@ -415,13 +452,13 @@ function renderSceneTimeline(view, playersById) {
         const kindLabel = PLAY_KIND_LABELS[s.play.kind] || s.play.kind;
         const chip = el('span', 'tl-kind' + (s.play.kind === 'goal' ? ' goal' : ''), kindLabel);
         const name = playerLabel(s.play.playerId ? playersById.get(s.play.playerId) : null);
-        const text = [name, s.play.title].filter(Boolean).join('・');
+        const text = [name, s.play.title].filter(Boolean).join(translated('・'));
 
         li.append(chip, el('span', 'tl-name', text), el('span', 'tl-time', s.videoClock != null ? formatClock(s.videoClock) : ''));
         li.appendChild(el('span', 'tl-play', s.videoClock == null ? '' : '▶'));
         if (s === hintTarget) {
             li.classList.add('tl-hint');
-            li.appendChild(el('span', 'tl-tap', '▶ タップ'));
+            li.appendChild(el('span', 'tl-tap', translated('▶ タップ')));
         }
         list.appendChild(li);
     }
@@ -436,14 +473,14 @@ function renderPlayerTable(view, playersById) {
     const table = el('table', 'stat-table by-player');
     const thead = el('thead');
     const htr = el('tr');
-    htr.append(el('th', null, '選手'), el('th', null, '得点'), el('th', null, 'シュートミス'), el('th', null, '成功率'));
+    htr.append(el('th', null, translated('選手')), el('th', null, translated('得点')), el('th', null, translated('シュートミス')), el('th', null, translated('成功率')));
     thead.appendChild(htr);
     table.appendChild(thead);
     const tbody = el('tbody');
     for (const s of stats) {
         const tr = el('tr');
         tr.append(
-            el('th', null, playerLabel(playersById.get(s.playerId)) || '選手'),
+            el('th', null, playerLabel(playersById.get(s.playerId)) || translated('選手')),
             el('td', null, String(s.goals)),
             el('td', null, String(s.shotMisses)),
             el('td', null, rateWithFraction(s.goals, s.shotMisses)),
@@ -478,7 +515,7 @@ function renderTimeline(view, playersById) {
             continue;
         }
         const isHome = e.play.teamId === view.homeTeam.id;
-        const label = playerLabel(e.play.playerId ? playersById.get(e.play.playerId) : null) || '得点';
+        const label = playerLabel(e.play.playerId ? playersById.get(e.play.playerId) : null) || translated('得点');
 
         const li = el('li', 'tl-goal' + (e.videoClock != null ? ' seekable' : ''));
         if (e.videoClock != null) li.dataset.videoSec = String(Math.round(e.videoClock));
@@ -508,10 +545,10 @@ function renderTeamTable(view) {
     const a = view.summary.awayTeam;
     if (!hasFullShotRecords(h, a)) return null;
     const rows = [
-        ['得点', String(h.goals), String(a.goals)],
-        ['シュートミス', String(h.shotMisses), String(a.shotMisses)],
-        ['シュート数', String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
-        ['成功率', rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
+        [translated('得点'), String(h.goals), String(a.goals)],
+        [translated('シュートミス'), String(h.shotMisses), String(a.shotMisses)],
+        [translated('シュート数'), String(h.goals + h.shotMisses), String(a.goals + a.shotMisses)],
+        [translated('成功率'), rateWithFraction(h.goals, h.shotMisses), rateWithFraction(a.goals, a.shotMisses)],
     ];
     const table = el('table', 'stat-table');
     const thead = el('thead');
@@ -532,7 +569,7 @@ function renderTeamTable(view) {
 function formatDate(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    return new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'long' }).format(d);
 }
 
 function matchHeading(view) {
@@ -546,7 +583,7 @@ function matchHeading(view) {
 
 function highlightHeading(view) {
     const parts = [view.homeTeam.name + ' vs ' + view.awayTeam.name, formatDate(view.match.date)].filter(Boolean);
-    return [el('h1', 'demo-title', view.match.title), el('p', 'demo-subtitle', parts.join('・'))];
+    return [el('h1', 'demo-title', view.match.title), el('p', 'demo-subtitle', parts.join(translated('・')))];
 }
 
 export function render(view, kind) {
@@ -565,7 +602,7 @@ export function render(view, kind) {
     if (playAll.clips.length) {
         const b = el('button', 'play-all', null);
         b.type = 'button';
-        b.disabled = true;
+        b.disabled = !videoId;
         b.addEventListener('click', onPlayAllClick);
         playAll.button = b;
         syncPlayAllButton();
@@ -574,14 +611,14 @@ export function render(view, kind) {
         frag.appendChild(bar);
     }
 
-    frag.appendChild(sectionLabel(isHighlight ? 'シーン' : '得点シーン', isHighlight ? '時刻は動画時間' : null));
+    frag.appendChild(sectionLabel(isHighlight ? translated('シーン') : translated('得点シーン'), isHighlight ? translated('時刻は動画時間') : null));
     const timelineCard = card(null, isHighlight ? renderSceneTimeline(view, playersById) : renderTimeline(view, playersById));
     timelineCard.classList.add('timeline-card');
     frag.appendChild(timelineCard);
 
     const table = isMinimal() ? null : (isHighlight ? renderPlayerTable(view, playersById) : renderTeamTable(view));
     if (table) {
-        frag.appendChild(sectionLabel(isHighlight ? 'このハイライトの記録' : 'スタッツ', null));
+        frag.appendChild(sectionLabel(isHighlight ? translated('このハイライトの記録') : translated('スタッツ'), null));
         frag.appendChild(card(null, table));
     }
 
@@ -591,8 +628,8 @@ export function render(view, kind) {
 }
 
 function pageHref(source, slug) {
-    const base = root && root.dataset.demoBase ? root.dataset.demoBase : '.';
-    return base + '/' + source.pagePath + '/' + encodeURIComponent(slug) + '/';
+    const path = source.pagePath + '/' + encodeURIComponent(slug) + '/';
+    return root && root.dataset.demoBase ? root.dataset.demoBase + '/' + path : new URL('../' + path, import.meta.url).href;
 }
 
 function appLinkHref(source, slug) {
@@ -656,17 +693,16 @@ async function collectionCard(source, title, describe, videoOnly) {
         const a = el('a', null, describe(item));
         a.href = pageHref(source, item.slug);
         li.appendChild(a);
-        if (!videoOnly && item.hasVideo) li.appendChild(el('span', 'badge', '動画あり'));
+        if (!videoOnly && item.hasVideo) li.appendChild(el('span', 'badge', translated('動画あり')));
         list.appendChild(li);
     }
     return card(title, list);
 }
 
 async function showCollections(source, message, videoOnly) {
-    const prefix = videoOnly ? '' : '配信中の';
     const cards = await Promise.all([
-        collectionCard(MATCH, prefix + '試合', (m) => m.displayName + '（' + m.homeScore + '–' + m.awayScore + '）', videoOnly),
-        collectionCard(HIGHLIGHT, prefix + 'ハイライト', (h) => h.displayName + '（' + h.homeTeamName + ' vs ' + h.awayTeamName + '・' + formatDate(h.date) + '）', videoOnly),
+        collectionCard(MATCH, videoOnly ? translated('試合') : translated('配信中の試合'), (m) => translated('{name}（{note}）').replace('{name}', m.displayName).replace('{note}', m.homeScore + '–' + m.awayScore), videoOnly),
+        collectionCard(HIGHLIGHT, videoOnly ? translated('ハイライト') : translated('配信中のハイライト'), (h) => translated('{name}（{note}）').replace('{name}', h.displayName).replace('{note}', h.homeTeamName + ' vs ' + h.awayTeamName + translated('・') + formatDate(h.date)), videoOnly),
     ]);
     if (source === HIGHLIGHT) cards.reverse();
     if (message) cards.unshift(el('div', 'demo-error', message));
@@ -710,7 +746,6 @@ async function loadTarget(target) {
 
     const core = init();
     core.catch(() => {});
-    if (hasOwnHeading && !els.videoWrap.hidden) loadYouTubeApi();
 
     let json;
     try {
@@ -736,19 +771,13 @@ async function loadTarget(target) {
     }
 
     try {
+        showVideoGate(videoIdOf(view.match.configuration));
         render(view, source.kind);
     } catch (err) {
         showError(err);
         return;
     }
     showAppOpen(source, slug);
-    try {
-        const videoId = await setupVideo(videoIdOf(view.match.configuration));
-        if (playAll.button && videoId) playAll.button.disabled = false;
-    } catch (err) {
-        console.error('[demo]', err);
-        els.videoWrap.hidden = true;
-    }
 }
 
 export async function mount(rootEl) {

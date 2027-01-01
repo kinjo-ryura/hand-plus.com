@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>Hand Plus</title>
+<meta name="description" content="See which shooting positions open up the goal, and record your own matches with the Handball Log app.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://hand-plus.com/en/">
+<meta property="og:title" content="Hand Plus | Handball, more fun with data">
+<meta property="og:description" content="See which shooting positions open up the goal, and record your own matches with the Handball Log app.">
+<meta property="og:image" content="https://hand-plus.com/en/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hand-plus.com/en/">
+<link rel="alternate" hreflang="ja" href="https://hand-plus.com/">
+<link rel="alternate" hreflang="en" href="https://hand-plus.com/en/">
+<link rel="alternate" hreflang="de" href="https://hand-plus.com/de/">
+<link rel="alternate" hreflang="x-default" href="https://hand-plus.com/en/">
+<link rel="icon" type="image/png" sizes="32x32" href="../images/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../images/icon-180.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="top-page">
+<header class="site">
+    <div class="inner">
+        <a class="site-logo" href="./"><img class="header-icon" src="../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="Site">
+            <a href="#tools">Tools</a>
+            <a href="../board/" hreflang="ja">Board</a>
+            <a href="#apps">Apps</a>
+        </nav>
+    </div>
+</header>
+<div class="page-nav">
+    <nav aria-label="Language">
+        <ul>
+            <li><a href="../" hreflang="ja" lang="ja">日本語</a></li>
+            <li aria-current="true">English</li>
+            <li><a href="../de/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+    </nav>
+</div>
+<section class="top-scene" id="top-scene">
+    <div class="top-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="top-corners" id="corners" role="group" aria-label="Corner to aim for" hidden>
+            <button type="button" aria-label="Top left"></button>
+            <button type="button" aria-label="Top right"></button>
+            <button type="button" aria-label="Bottom left"></button>
+            <button type="button" aria-label="Bottom right"></button>
+        </div>
+        <button class="button top-feed" id="feed" type="button" aria-pressed="false" hidden>To the pivot</button>
+    </div>
+    <div class="top-title-track">
+        <h1 class="top-title" aria-label="Handball, more fun with data"><span>Handball,</span><span>more fun</span><span>with data</span></h1>
+    </div>
+    <div class="top-moves" id="moves" inert>
+        <fieldset id="attack">
+            <legend>Blue attack</legend>
+            <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">Crossing</button>
+            <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">Wing crossing</button>
+            <button class="button" type="button" data-move="すぐ打つ">Shot</button>
+            <button class="button" type="button" data-move="スクリーン" disabled>Screen</button>
+        </fieldset>
+        <fieldset class="top-defense" id="defense" hidden>
+            <legend>Blue defence</legend>
+            <label><input type="radio" name="defense" value="6-0" checked><span class="button">6-0</span></label>
+            <label><input type="radio" name="defense" value="5-1"><span class="button">5-1</span></label>
+            <label><input type="radio" name="defense" value="4-2"><span class="button">4-2</span></label>
+            <label><input type="radio" name="defense" value="3-2-1"><span class="button">3-2-1</span></label>
+            <label><input type="radio" name="defense" value="3-3"><span class="button">3-3</span></label>
+        </fieldset>
+    </div>
+</section>
+<main>
+    <section class="top-section" id="tools">
+        <h2>Tools</h2>
+        <p>No sign-up needed.</p>
+        <ul class="top-tools">
+            <li>
+                <img src="../images/tool-judge.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="../judge/" hreflang="ja">Ask about a handball ruling (in Japanese)</a></h3>
+                    <p>Describe what happened, and it tells you the punishment and how play restarts.</p>
+                </div>
+            </li>
+            <li>
+                <img src="images/tool-where-to-shoot.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="where-to-shoot/">Where does the goal look widest?</a></h3>
+                    <p>Move the shooter and watch the view of the goal and the scoring rate change.</p>
+                </div>
+            </li>
+            <li>
+                <img src="../images/tool-find-your-player.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="../find-your-player/" hreflang="ja">Find your player (in Japanese)</a></h3>
+                    <p>Answer 5 questions to meet 3 players from League H, Japan’s top league.</p>
+                </div>
+            </li>
+            <li>
+                <img src="../images/tool-kirinuki.png" alt="" width="792" height="396">
+                <div class="top-tool-body">
+                    <h3><a href="../kirinuki/" hreflang="ja">Find the times for a highlight clip (in Japanese)</a></h3>
+                    <p>Lists the times of the goals in the Japan Championship streams, ready for clipping.</p>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <section class="top-section top-columns">
+        <h2>Handball board</h2>
+        <div>
+            <p>A place for any handball problem or question. We build apps and pages to solve them. Posts are in Japanese.</p>
+            <ul class="top-topics" id="topics" data-board-read="https://board-api.hand-plus.com" data-board-label="議題" aria-busy="true"></ul>
+            <p><a href="../board/" hreflang="ja">Go to the board (in Japanese)</a></p>
+        </div>
+    </section>
+
+    <section class="top-section top-columns" id="apps">
+        <h2>Apps</h2>
+        <ul class="top-apps">
+            <li>
+                <a class="top-app-icon-link" href="handball-recorder/" aria-hidden="true" tabindex="-1"><img src="../handball-recorder/images/icon-180.png" alt="" width="64" height="64"></a>
+                <div>
+                    <h3><a href="handball-recorder/">Handball Log</a></h3>
+                    <p>From recording during the match to the summary and stats afterwards.</p>
+                    <a class="app-store-badge" href="https://apps.apple.com/app/id6762165079"><img src="images/app-store-badge.svg" alt="Download on the App Store" width="152" height="56"></a>
+                    <p><a href="../handball-recorder/demo/" hreflang="ja">Try it without the app (in Japanese)</a></p>
+                    <p class="top-app-links"><a href="handball-recorder/privacy/">Privacy Policy</a><a href="handball-recorder/support/">Support</a></p>
+                </div>
+            </li>
+            <li>
+                <img src="../images/shot-analysis-icon.png" alt="" width="64" height="64">
+                <div>
+                    <h3>Shot improvement <span class="wip">In development</span></h3>
+                    <p>Analyse your throwing technique in AR, with just an iPhone.</p>
+                    <p class="top-app-links"><a href="../handball-form-analyzer/privacy/" hreflang="ja">Privacy Policy (in Japanese)</a><a href="../handball-form-analyzer/support/" hreflang="ja">Support (in Japanese)</a></p>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <p class="top-logo">In programming, the ‘<span class="wordmark">++</span>’ in the Hand Plus logo ‘<span class="wordmark">h++</span>’ means ‘add 1’. It stands for our wish to take handball one step forward.</p>
+</main>
+<footer class="site">
+    <p>
+        X (<a href="https://x.com/handballballbal">@handballballbal</a>) · Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>) · YouTube (<a href="https://www.youtube.com/@handball-analysis">@handball-analysis</a>)
+    </p>
+    <p><a href="../handball-recorder/licenses/" hreflang="ja">Open-source licenses</a></p>
+    <p>&copy; Hand Plus</p>
+</footer>
+<script src="text.js"></script>
+<script src="../top-scene.js" defer></script>
+<script src="../top.js" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
+</body>
+</html>

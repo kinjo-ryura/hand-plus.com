@@ -1,4 +1,4 @@
-import { el } from './goal-view.js';
+import { el, translated } from './goal-view.js';
 
 const INNER = 4.5, STEP = 0.3, LINE = '#8e98a6';
 const RAMP = ['#ffffff', '#ffeda0', '#feb24c', '#fd8d3c', '#e31a1c'];
@@ -50,8 +50,8 @@ function drawHeatCourt(svg, opts = {}) {
         const N = 12, X0 = 4.9, X1 = 7.4, Y0 = -1.45, H = 0.36, W = (X1 - X0) / N;
         el('rect', { x: X0, y: Y0, width: X1 - X0, height: H, fill: '#ffffff', stroke: LINE, 'stroke-width': 0.03 }, svg);
         for (let i = 0; i < N; i++) el('rect', { x: X0 + i * W, y: Y0, width: W, height: H, fill: rampColor(i / (N - 1)) }, svg);
-        el('text', { x: X0 - 0.2, y: Y0 + 0.31, 'font-size': 0.4, fill: 'currentColor', opacity: 0.7, 'text-anchor': 'end' }, svg).textContent = '決まりにくい';
-        el('text', { x: X1 + 0.2, y: Y0 + 0.31, 'font-size': 0.4, fill: 'currentColor', opacity: 0.7 }, svg).textContent = '決まりやすい';
+        el('text', { x: X0 - 0.2, y: Y0 + 0.31, 'font-size': 0.4, fill: 'currentColor', opacity: 0.7, 'text-anchor': 'end' }, svg).textContent = translated('決まりにくい');
+        el('text', { x: X1 + 0.2, y: Y0 + 0.31, 'font-size': 0.4, fill: 'currentColor', opacity: 0.7 }, svg).textContent = translated('決まりやすい');
     }
 }
 
