@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="index,follow">
 <title>3 回の攻防｜ハンドプラス</title>
@@ -85,12 +85,14 @@
         <a class="game-home" href="../"><span class="wordmark">h++</span></a>
     </div>
     <div class="game-result" id="result" role="dialog" aria-labelledby="verdict" hidden>
+        <img class="game-picture" id="picture" alt="" width="480" height="270" hidden>
         <p class="game-final" id="final"></p>
         <p class="game-verdict" id="verdict"></p>
         <div class="game-next">
             <button class="button primary" id="again" type="button">もう一度</button>
             <a class="button" id="share" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post">結果を X に貼る</a>
         </div>
+        <p class="game-paste" id="paste" hidden>画像もコピーされます。X の投稿画面に貼り付けてください。</p>
         <p class="game-links"><a href="../">ハンドプラスのほかのページ</a><a href="../handball-recorder/licenses/">OSS ライセンス</a></p>
     </div>
     <p class="game-plain">このブラウザでは動かせませんでした。ほかのブラウザで開いてみてください。</p>

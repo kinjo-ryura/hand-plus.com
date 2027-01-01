@@ -2432,6 +2432,19 @@ section.chat-assistant {
     margin: 0;
 }
 
+.game-result:has(.game-picture:not([hidden])) {
+    grid-template-rows: minmax(160px, 405px);
+}
+
+.game-picture {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
 .game-final {
     font-size: 28px;
     font-weight: 800;
@@ -2451,6 +2464,11 @@ section.chat-assistant {
 
 .game-next .button {
     min-width: 160px;
+}
+
+.game-paste {
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .game-links {
@@ -2527,6 +2545,26 @@ section.chat-assistant {
 
     .game-home {
         display: block;
+    }
+
+    .game-page .top-scene:not(.plain) .game-result:has(.game-picture:not([hidden])) {
+        grid-template: none / minmax(0, 560px) auto;
+        justify-content: center;
+        column-gap: 20px;
+    }
+
+    .game-picture {
+        grid-row: 1 / span 4;
+        align-self: center;
+        width: 100%;
+        height: auto;
+    }
+
+    .game-picture:not([hidden]) ~ .game-next,
+    .game-picture:not([hidden]) ~ .game-links {
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
     }
 }
 
