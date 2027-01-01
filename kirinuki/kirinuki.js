@@ -24,9 +24,9 @@ import {
     videoIdOf,
     watchUrl,
 } from "./clips.js";
+import { assistantRow, button, el, startChat } from "../chat.js";
 
 const RAW_BASE = "https://raw.githubusercontent.com/kinjo-ryura/handball-match-data/main";
-const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 const root = document.getElementById("kirinuki");
 const POST_BASE = root?.dataset.consultPost ?? "";
@@ -37,7 +37,6 @@ const views = [];
 let entries = null;
 let entriesLoading = null;
 let renderId = 0;
-let turnstileLoading = null;
 
 async function fetchJson(path) {
     const res = await fetch(`${RAW_BASE}/${path}`);
@@ -91,13 +90,6 @@ async function loadGame(entry) {
     return { entry, match, videoId, usable: Boolean(videoId) && !EXCLUDED_VIDEOS.has(videoId) };
 }
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-}
-
 function heading(text) {
     const h = el("h2", null, text);
     h.tabIndex = -1;
@@ -133,10 +125,7 @@ window.addEventListener("popstate", (event) => {
 });
 
 function linkButton(text, onClick) {
-    const b = el("button", "kirinuki-link", text);
-    b.type = "button";
-    b.addEventListener("click", onClick);
-    return b;
+    return button("text-button", text, onClick);
 }
 
 function nav() {
@@ -397,19 +386,6 @@ function showMatchResult(game, scorer) {
     show(heading(`${playerLabel(scorer)}（${scorer.team}）`), nav(), ...resultNodes([{ game, goals: scorer.goals }]));
 }
 
-function loadTurnstile() {
-    turnstileLoading ??= new Promise((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = TURNSTILE_SRC;
-        script.async = true;
-        script.addEventListener("load", () => (window.turnstile ? resolve(window.turnstile) : reject(new Error("turnstile"))));
-        script.addEventListener("error", reject);
-        document.head.append(script);
-    });
-    turnstileLoading.catch(() => { turnstileLoading = null; });
-    return turnstileLoading;
-}
-
 const CONSULT_ERRORS = {
     turnstile: "確認が済んでいませんでした。少し待ってから、もう一度送ってください。",
     unavailable: "今は相談できません。時間をおいて試すか、チームや試合から選んでください。",
@@ -432,153 +408,50 @@ async function picksParts(picks) {
 }
 
 function consultView() {
-    const state = { messages: [], parts: [], partsAt: -1, status: "", draft: "", pending: null };
-    let current = () => false;
-    return function render() {
-        const live = begin();
-        current = live;
-        const privacy = el("p", "kirinuki-note kirinuki-privacy", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。");
-        const nodes = [privacy, heading("AI アシスタントに相談する"), nav()];
-        const chat = el("div", "kirinuki-chat");
-        chat.append(claudeRow(el("p", "kirinuki-say-claude", "作りたい切り抜きを教えてください。大会の得点の一覧と、守りの場面の候補から場面を選んで、時間を出します。")));
-        state.messages.forEach((m, i) => {
-            chat.append(m.role === "user" ? el("p", "kirinuki-say-user", m.text) : claudeRow(el("p", "kirinuki-say-claude", m.reply)));
-            if (i === state.partsAt && state.parts.length) chat.append(...resultRows(state.parts));
-        });
-        if (state.pending !== null) chat.append(el("p", "kirinuki-say-user", state.pending), claudeRow(pendingBubble()));
-        nodes.push(chat);
-
-        const asked = state.messages.filter((m) => m.role === "user").length;
-        if (state.pending !== null) {
+    return startChat({
+        url: `${POST_BASE}/kirinuki`,
+        sitekey: SITEKEY,
+        errors: CONSULT_ERRORS,
+        ...CONSULT,
+        greeting: "作りたい切り抜きを教えてください。大会の得点の一覧と、守りの場面の候補から場面を選んで、時間を出します。",
+        waiting: "場面を選んでいます…",
+        pack: ({ reply, picks }) => ({ reply, picks }),
+        async accept({ reply, picks }) {
+            try {
+                return { reply, picks, parts: picks.length ? await picksParts(picks) : null };
+            } catch {
+                return { reply, picks, parts: null, failed: true };
+            }
+        },
+        answerRows(answer, messages) {
+            const latest = answer === messages.findLast((m) => m.parts);
+            const says = answer.failed ? [answer.reply, "場面を読み込めませんでした。時間をおいて、もう一度試してください。"] : [answer.reply];
+            return [assistantRow(...says), ...(latest ? resultRows(answer.parts) : [])];
+        },
+        render({ log, form, busy, last }) {
+            begin();
+            const privacy = el("p", "kirinuki-note kirinuki-privacy", "書いた内容は、場面を選ぶために AI アシスタントに送ります。分析に使うことがあります。");
+            const nodes = [privacy, heading("AI アシスタントに相談する"), nav(), log];
+            if (form) {
+                nodes.push(form({
+                    label: "作りたい切り抜き",
+                    sendLabel: last ? "続けて相談する" : "相談する",
+                    placeholder: last ? "" : "決勝の後半の得点を全部\n準決勝で同点に追いついた得点\n最後の 5 分の得点",
+                }).node);
+            } else if (!busy) {
+                const end = el("p", "kirinuki-note", "相談はここまでです。続けるときは、最初からやり直してください。");
+                nodes.push(end, linkButton("最初からやり直す", () => go(consultView())));
+            }
             show(...nodes);
-            return;
-        }
-        if (asked >= CONSULT.turnsMax) {
-            const end = el("p", "kirinuki-note", "相談はここまでです。続けるときは、最初からやり直してください。");
-            nodes.push(end, linkButton("最初からやり直す", () => go(consultView())));
-        } else {
-            nodes.push(consultForm(state, render, live, () => current()));
-        }
-        show(...nodes);
-    };
+        },
+    });
 }
 
 function resultRows(parts) {
     return resultNodes(parts, { detail: true }).map((node) => {
-        node.classList.add("kirinuki-say-claude");
-        return claudeRow(node);
+        node.classList.add("chat-assistant");
+        return assistantRow(node);
     });
-}
-
-function claudeRow(say) {
-    const icon = el("img", "kirinuki-avatar");
-    icon.src = "images/assistant.jpg";
-    icon.alt = "";
-    icon.width = 36;
-    icon.height = 36;
-    const col = el("div", "kirinuki-say-col");
-    col.append(say);
-    const row = el("div", "kirinuki-say-row");
-    row.append(icon, col);
-    return row;
-}
-
-function pendingBubble() {
-    const bubble = el("p", "kirinuki-say-claude kirinuki-pending");
-    bubble.setAttribute("role", "status");
-    const dots = el("span", "kirinuki-dots");
-    dots.setAttribute("aria-hidden", "true");
-    dots.append(el("span"), el("span"), el("span"));
-    bubble.append(dots, "場面を選んでいます…");
-    return bubble;
-}
-
-function sendIcon() {
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", "M3 20.5 21.5 12 3 3.5v6.6L15 12 3 13.9z");
-    svg.append(path);
-    return svg;
-}
-
-function consultForm(state, render, live, current) {
-    const box = el("textarea", "kirinuki-input");
-    box.maxLength = CONSULT.questionMax;
-    box.rows = 3;
-    box.required = true;
-    box.setAttribute("aria-label", "作りたい切り抜き");
-    if (!state.messages.length) box.placeholder = "決勝の後半の得点を全部\n準決勝で同点に追いついた得点\n最後の 5 分の得点";
-    box.value = state.draft;
-    const check = el("div", "kirinuki-turnstile");
-    const button = el("button", "kirinuki-send");
-    button.type = "submit";
-    button.setAttribute("aria-label", state.messages.length ? "続けて相談する" : "相談する");
-    button.append(sendIcon());
-    const row = el("div", "kirinuki-send-row");
-    row.append(box, button);
-    const status = el("p", "kirinuki-note", state.status);
-    status.setAttribute("aria-live", "polite");
-    const form = el("form", "kirinuki-form");
-    form.append(row, check, status);
-
-    let blocked = false;
-    const sync = () => { button.disabled = blocked || !box.value.trim(); };
-    box.addEventListener("input", sync);
-    sync();
-
-    let widget = null;
-    loadTurnstile().then((turnstile) => {
-        if (live()) widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
-    }).catch(() => {
-        status.textContent = CONSULT_ERRORS.unavailable;
-        blocked = true;
-        sync();
-    });
-
-    form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const text = box.value.trim();
-        if (!text) return;
-        const token = widget === null ? "" : window.turnstile.getResponse(widget);
-        if (!token) {
-            status.textContent = CONSULT_ERRORS.turnstile;
-            return;
-        }
-        state.pending = text;
-        state.status = "";
-        render();
-        const messages = [...state.messages.map((m) => (m.role === "user" ? m : { role: m.role, reply: m.reply, picks: m.picks })), { role: "user", text }];
-        try {
-            const res = await fetch(`${POST_BASE}/kirinuki`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages, turnstileToken: token }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok || typeof data.reply !== "string" || !Array.isArray(data.picks)) {
-                state.status = CONSULT_ERRORS[data.error] ?? CONSULT_ERRORS.unavailable;
-                state.draft = text;
-            } else {
-                state.messages = [...messages, { role: "assistant", reply: data.reply, picks: data.picks }];
-                state.status = "";
-                state.draft = "";
-                if (data.picks.length) {
-                    state.parts = await picksParts(data.picks);
-                    state.partsAt = state.messages.length - 1;
-                }
-            }
-        } catch {
-            state.status = CONSULT_ERRORS.unavailable;
-            state.draft = text;
-        }
-        state.pending = null;
-        window.turnstile.remove(widget);
-        if (current()) render();
-    });
-    return form;
 }
 
 function start() {
