@@ -18,7 +18,7 @@
     const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
-    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, SHOWN = 0.42;
+    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42;
     const FOUL = 1, THROW_IN = 4;
     const SAYS = {
         [FOUL]: [[0, 1.9, "ホールディング（つかむ違反）"], [1.9, 4.2, "フリースローで再開"]],
@@ -774,27 +774,32 @@
         shot.phase = phase;
         shot.since = 0;
     }
+    function seek(from, wanted, most = Infinity) {
+        const more = frames.slice(from - gone, from - gone + most).findIndex((one) => wanted(one[POINTS + 2]));
+        return more < 0 ? Infinity : from + more;
+    }
+    const thrown = (from) => seek(from, (number) => number === 0);
     function choice(n, wanted, most = SOON) {
-        const soon = frames.slice(n + 1 - gone, n + 1 + most - gone).findIndex((one) => wanted(one[POINTS + 2]));
-        if (soon < 0) return;
+        const start = seek(n + 1, wanted, most);
+        if (start === Infinity) return;
         for (const button of [...spots, feed]) button.setAttribute("aria-pressed", false);
-        return { phase: "aim", since: 0, start: n + 1 + soon, picked: false };
+        return { phase: "aim", since: 0, start, picked: false };
     }
     function watch(dt) {
         const n = Math.floor(t * RATE), jump = calm.matches ? 100 : 1;
         if (!shot) {
-            const found = mine && p >= SHOWN && choice(n, (number) => number > 0);
-            if (!found) return;
+            const found = p >= SHOWN && choice(n, (number) => number > 0);
+            if (!found || thrown(found.start) - n < LEAST) return;
             const [white, , number] = frame(found.start).subarray(POINTS), blue = white === 1, who = KEEPERS[blue ? 0 : 1] + number;
             shot = { ...found, blue, who, spot: [...joint(who, "head").subarray(0, 2)] };
             corners.setAttribute("aria-label", blue ? "狙う隅" : "キーパーが止めに行く隅");
             corners.classList.toggle("mouth", !blue);
         }
         const caught = shot.phase === "feed" && behind === 1 && choice(n, (number) => number === PIVOT, 1);
-        if (caught) Object.assign(shot, caught, { who: PIVOT, fed: true });
+        if (caught) Object.assign(shot, caught, { who: PIVOT });
         shot.since += dt;
-        const { phase, since } = shot;
-        if (phase === "aim" && n + NEXT > shot.start && frame(n + NEXT)[POINTS + 2] === 0) turn("watch");
+        const { phase, since } = shot, end = thrown(Math.max(shot.start, n + NEXT));
+        if (phase === "aim" && end === n + NEXT) turn("watch");
         else if ((phase === "watch" || phase === "feed") && (frame(n)[POINTS] === 1) !== shot.blue) turn("over");
         else if (phase === "feed" && frame(n)[CALL + 1] === FOUL && frame(n)[CALL + 3] < since) turn("over");
         else if ((phase === "over" && since > 0.9) || ((phase === "watch" || phase === "feed") && since > 5) || p < SHOWN) shot.phase = "leave";
@@ -802,7 +807,8 @@
         if (phase === "feed" || (phase === "watch" && !waiting)) behind = clamp(behind + dt * jump * 1.6);
         else if (phase === "aim") behind = clamp(behind - dt * jump * 2.5);
         if (phase === "aim" && behind === 0) shot.side = undefined;
-        const pace = { aim: shot.fed ? SLOW / 2 : SLOW, feed: WATCH, watch: behind < 1 ? PULL : WATCH }[phase] ?? 1;
+        const slow = Math.min(SLOW, Math.max(0, (end - NEXT) / RATE - t) / Math.max(0.01, THINK - since));
+        const pace = { aim: slow, feed: WATCH, watch: behind < 1 ? PULL : WATCH }[phase] ?? 1;
         speed = lerp(speed, pace, 1 - 0.8 ** (dt * 60));
         focus = clamp(focus + dt * jump * (phase === "leave" ? -0.8 : 1.7));
         if (focus > 0) return;
