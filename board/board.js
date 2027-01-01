@@ -164,6 +164,8 @@
         return out;
     }
 
+    const CHECKING = "ボットでないことを確認しています。済んだら、そのまま送ります。";
+    const CHECK_WAIT_MS = 30000;
     const UNAVAILABLE = "いまは送れませんでした。時間をおいて、もう一度送ってください（書いた文は消えていません）。";
     const ERRORS = {
         invalid: `タイトルと本文を書いてください（タイトルは ${TITLE_MAX} 文字、本文は ${BODY_MAX} 文字まで）。`,
@@ -187,6 +189,7 @@
             script.addEventListener("error", reject);
             document.head.append(script);
         });
+        turnstileLoading.catch(() => { turnstileLoading = null; });
         return turnstileLoading;
     }
 
@@ -221,6 +224,44 @@
         const status = el("p", { class: "board-status", "aria-live": "polite" });
         const form = el("form", { class: "board-form" }, ...fields, check, status, el("p", { class: "board-submit" }, button));
 
+        function showProgress(text) {
+            status.replaceChildren(el("span", { class: "board-spinner", "aria-hidden": "true" }), text);
+        }
+
+        let held = false;
+        let asking = false;
+        let giveUp = null;
+        function limitWait() {
+            clearTimeout(giveUp);
+            if (held && !asking) giveUp = setTimeout(() => release(ERRORS.turnstile), CHECK_WAIT_MS);
+        }
+        function setAsking(on) {
+            asking = on;
+            limitWait();
+        }
+        function setHeld(on) {
+            held = on;
+            limitWait();
+            button.disabled = on;
+            body.readOnly = on;
+            if (title) title.readOnly = on;
+        }
+        function hold() {
+            setHeld(true);
+            showProgress(CHECKING);
+        }
+        function release(message) {
+            if (!held) return;
+            setHeld(false);
+            status.textContent = message;
+            options.onAnswer();
+        }
+        function cancel() {
+            if (!held) return;
+            setHeld(false);
+            status.replaceChildren();
+        }
+
         let widget = null;
         let prepared = false;
         function prepare() {
@@ -228,22 +269,43 @@
             if (prepared) return;
             prepared = true;
             loadTurnstile().then((turnstile) => {
-                widget = turnstile.render(check, { sitekey: SITEKEY, language: "ja", appearance: "interaction-only" });
+                widget = turnstile.render(check, {
+                    sitekey: SITEKEY,
+                    language: "ja",
+                    appearance: "interaction-only",
+                    callback: (token) => { if (held) send(token); },
+                    "before-interactive-callback": () => setAsking(true),
+                    "after-interactive-callback": () => setAsking(false),
+                    "error-callback": () => {
+                        setAsking(false);
+                        release(ERRORS.turnstile);
+                    },
+                    "unsupported-callback": () => {
+                        release(UNAVAILABLE);
+                        status.textContent = UNAVAILABLE;
+                        button.disabled = true;
+                    },
+                });
             }).catch(() => {
-                status.textContent = UNAVAILABLE;
-                button.disabled = true;
+                prepared = false;
+                if (held) release(UNAVAILABLE);
+                else status.textContent = UNAVAILABLE;
             });
         }
 
-        form.addEventListener("submit", async (event) => {
+        form.addEventListener("submit", (event) => {
             event.preventDefault();
+            if (button.disabled) return;
+            prepare();
             const token = widget === null ? "" : window.turnstile.getResponse(widget);
-            if (!token) {
-                status.textContent = ERRORS.turnstile;
-                return;
-            }
+            if (token) send(token);
+            else hold();
+        });
+
+        async function send(token) {
+            setHeld(false);
             button.disabled = true;
-            status.replaceChildren(el("span", { class: "board-spinner", "aria-hidden": "true" }), kind === "topic" ? "投稿しています…" : "返信しています…");
+            showProgress(kind === "topic" ? "投稿しています…" : "返信しています…");
             const text = options.prefix ? `${options.prefix}\n\n${body.value}` : body.value;
             const payload = kind === "topic"
                 ? { title: title.value, body: text, turnstileToken: token }
@@ -270,8 +332,8 @@
             window.turnstile.reset(widget);
             if (item) options.onPublished(item);
             else options.onAnswer();
-        });
-        return { form, prepare };
+        }
+        return { form, prepare, cancel };
     }
 
     function writePanel(kind, options) {
@@ -300,6 +362,7 @@
         content.append(...options.notes);
 
         closeButton.addEventListener("click", close);
+        dialog.addEventListener("close", () => anon?.cancel());
         let pressedOutside = false;
         dialog.addEventListener("pointerdown", (event) => {
             pressedOutside = event.target === dialog;

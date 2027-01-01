@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>3 回の攻防｜ハンドプラス</title>
+<meta name="description" content="攻めと守りを 3 回ずつ。攻め方とシュートの狙いを選んで遊ぶ、ハンドボールのミニゲームです。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://hand-plus.com/play/">
+<meta property="og:title" content="3 回の攻防">
+<meta property="og:description" content="攻めと守りを 3 回ずつ。攻め方とシュートの狙いを選んで遊ぶ、ハンドボールのミニゲームです。">
+<meta property="og:image" content="https://hand-plus.com/play/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hand-plus.com/play/">
+<link rel="alternate" hreflang="ja" href="https://hand-plus.com/play/">
+<link rel="alternate" hreflang="en" href="https://hand-plus.com/en/play/">
+<link rel="alternate" hreflang="de" href="https://hand-plus.com/de/play/">
+<link rel="alternate" hreflang="x-default" href="https://hand-plus.com/en/play/">
+<link rel="icon" type="image/png" sizes="32x32" href="../images/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../images/icon-180.png">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="game-page">
+<header class="site">
+    <div class="inner">
+        <a class="site-logo" href="../"><img class="header-icon" src="../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="サイト">
+            <a href="../#tools" aria-current="true">使ってみる</a>
+            <a href="../board/">掲示板</a>
+            <a href="../#apps">アプリ</a>
+        </nav>
+    </div>
+</header>
+<div class="page-nav">
+    <nav aria-label="言語">
+        <ul>
+            <li aria-current="true">日本語</li>
+            <li><a href="../en/play/" hreflang="en" lang="en">English</a></li>
+            <li><a href="../de/play/" hreflang="de" lang="de">Deutsch</a></li>
+        </ul>
+    </nav>
+</div>
+<section class="top-scene" id="top-scene" data-game>
+    <div class="top-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="top-corners" id="corners" role="group" aria-label="狙う隅" hidden>
+            <button type="button" aria-label="左上"></button>
+            <button type="button" aria-label="右上"></button>
+            <button type="button" aria-label="左下"></button>
+            <button type="button" aria-label="右下"></button>
+        </div>
+        <button class="button top-feed" id="lob" type="button" aria-pressed="false" hidden>ループ</button>
+        <button class="button top-feed" id="feed" type="button" aria-pressed="false" hidden>ポストへ</button>
+    </div>
+    <h1 class="top-title">3 回の攻防</h1>
+    <div class="top-moves" id="moves" inert>
+        <fieldset id="attack">
+            <legend>青の攻め</legend>
+            <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">ユーゴ</button>
+            <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">サイドユーゴ</button>
+            <button class="button" type="button" data-move="すぐ打つ">シュート</button>
+            <button class="button" type="button" data-move="スクリーン" disabled>スクリーン</button>
+        </fieldset>
+        <fieldset class="top-defense" id="defense" hidden>
+            <legend>青の守り</legend>
+            <label><input type="radio" name="defense" value="6-0" checked><span class="button">6-0</span></label>
+            <label><input type="radio" name="defense" value="5-1"><span class="button">5-1</span></label>
+            <label><input type="radio" name="defense" value="4-2"><span class="button">4-2</span></label>
+            <label><input type="radio" name="defense" value="3-2-1"><span class="button">3-2-1</span></label>
+            <label><input type="radio" name="defense" value="3-3"><span class="button">3-3</span></label>
+        </fieldset>
+    </div>
+    <div class="game-bar">
+        <p class="game-score"><span class="game-you">あなた</span><b id="yours">0</b>-<b id="theirs">0</b><span class="game-them">相手</span></p>
+        <p class="game-hint">
+            <span id="round"></span>
+            <span data-when="attack">攻め方を選ぶ</span>
+            <span data-when="aim">狙う所を選ぶ</span>
+            <span data-when="defense">守りの並びを選ぶ</span>
+            <span data-when="guard">キーパーが止めに行く所を選ぶ</span>
+        </p>
+        <a class="game-home" href="../"><span class="wordmark">h++</span></a>
+    </div>
+    <div class="game-result" id="result" role="dialog" aria-labelledby="verdict" hidden>
+        <p class="game-final" id="final"></p>
+        <p class="game-verdict" id="verdict"></p>
+        <div class="game-next">
+            <button class="button primary" id="again" type="button">もう一度</button>
+            <a class="button" id="share" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post">結果を X に貼る</a>
+        </div>
+        <p class="game-links"><a href="../">ハンドプラスのほかのページ</a><a href="../handball-recorder/licenses/">OSS ライセンス</a></p>
+    </div>
+    <p class="game-plain">このブラウザでは動かせませんでした。ほかのブラウザで開いてみてください。</p>
+</section>
+<footer class="site">
+    <p>
+        X (<a href="https://x.com/handballballbal">@handballballbal</a>)
+        ・
+        Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>)
+        ・
+        YouTube (<a href="https://www.youtube.com/@handball-analysis">@handball-analysis</a>)
+    </p>
+    <p><a href="../handball-recorder/licenses/">OSS ライセンス</a></p>
+    <p>&copy; ハンドプラス</p>
+</footer>
+<script src="../top-scene.js" defer></script>
+<script src="game.js" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
+</body>
+</html>

@@ -11,6 +11,8 @@
     const title = scene.querySelector(".top-title");
     const ctx = canvas.getContext("2d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const game = "game" in scene.dataset;
+    const tell = (name, blue) => scene.dispatchEvent(new CustomEvent(name, { detail: { blue } }));
 
     const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
         "heel0", "heel1", "toe0", "toe1"];
@@ -20,11 +22,11 @@
     const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
-    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42;
-    const FOUL = 1, THROW_IN = 4;
+    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2;
+    const FOUL = 1, GOAL = 2, THROW_IN = 4;
     const SAYS = {
         [FOUL]: [[0, 1.9, translated("ホールディング（つかむ違反）")], [1.9, 4.2, translated("フリースローで再開")]],
-        2: [[1.1, 3.5, translated("得点")]],
+        [GOAL]: [[1.1, 3.5, translated("得点")]],
         3: [[0, 1.6, translated("スローオフ")]],
         [THROW_IN]: [[0.5, 2.9, translated("スローイン")]],
         5: [[0.6, 3, translated("ゴールキーパースロー")]],
@@ -129,6 +131,7 @@
     const STOPS = [0, 0.33, 0.6, 0.929];
     const lensOf = () => Math.min(width * 1.5, height * 1.9);
     const centre = () => motion?.centre ?? [8, 10];
+    const ACROSS = 30;
     function besideView() {
         const [x, y] = centre();
         const at = [20 + (x - 20) * 1.02, 10, 0];
@@ -136,11 +139,12 @@
         const flat = Math.hypot(ex, ey), far = Math.hypot(ex, ey, ez), pitch = Math.atan2(ez, flat);
         const drop = (d) => lensOf() * d * Math.sin(pitch) / (far + d * Math.cos(pitch));
         const edge = 10 * flat / ey, span = drop(edge) - drop(-edge);
-        const head = wide ? height * 0.2 : underTitle;
-        const tele = Math.min(1.45, (height * 0.645 - head) / span);
+        const [head, low, most, aside] = game ? [92, height - 76, width * far / (lensOf() * ACROSS), 0]
+            : [wide ? height * 0.2 : underTitle, height * 0.645, 1.45, wide ? 0.13 : 0];
+        const tele = Math.min(most, (low - head) / span);
         return {
             yaw: Math.atan2(ey, ex) / DEGREE, pitch: pitch / DEGREE, far, x: at[0], y: 10 + (y - 10) * 0.25, z: 0,
-            lift: (head + tele * drop(edge)) / height, tele, aside: wide ? 0.13 : 0,
+            lift: (head + tele * drop(edge)) / height, tele, aside,
         };
     }
     function viewAt(p) {
@@ -173,7 +177,7 @@
         const [x, y, z] = joint(shot.blue ? shot.who : KEEPERS[0], "head");
         const to = shot.blue ? [0, 10, 1] : [...shot.spot, 1.2];
         const from = mix([x, y], to, 0.15 / Math.hypot(to[0] - x, to[1] - y));
-        return gaze([...from, z + 0.05], to, Math.min(width * 1.65, height * 1.35), shot.blue ? 0.42 : 0.46);
+        return gaze([...from, z + 0.05], to, Math.min(width * 1.65, height * (game ? 1.9 : 1.35)), shot.blue ? 0.42 : 0.46);
     }
     function passView() {
         const [x, y] = joint(PIVOT, "head"), [along, across] = shot.side;
@@ -619,6 +623,7 @@
         if (call && t - call.at >= SAYS[call.shows].at(-1)[1] && shows !== call.shows) call = undefined;
         if (SAYS[shows] && shows !== call?.shows) {
             call = { who: PEOPLE + by - 1, shows, at: t - since, spot: [motion.ball[0], motion.ball[1], 2.2], blasts: [], blew: 0 };
+            if (shows === GOAL) tell("goal", call.spot[0] < 20);
         }
         if (!call) return;
         const now = shows === call.shows ? blows : 0;
@@ -651,7 +656,7 @@
         ctx.font = `800 ${size}px ${family}`;
         ctx.textAlign = "center";
         const half = ctx.measureText(words).width / 2 + 10, to = project(spot);
-        const home = stage.getBoundingClientRect(), y = to.y;
+        const home = stage.getBoundingClientRect(), y = game ? Math.max(to.y, 76) : to.y;
         const beside = rows.map((letters) => letters.at(-1).getBoundingClientRect())
             .filter((taken) => taken.top - home.top < y + 8 && taken.bottom - home.top > y - size)
             .map((taken) => taken.right - home.left + half);
@@ -687,7 +692,7 @@
     const moves = [...attack.querySelectorAll("[data-move]")];
     const worker = new Worker(new URL("motion-worker.js", here));
     const laps = [0, 0];
-    let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = false, last, chosen;
+    let playing = false, ours = true, tried = Infinity, waiting = 0, stale = 0, mine = game, last, chosen;
     function next() {
         if (playing) return;
         if (!ours && tried < Infinity) return SURE;
@@ -768,6 +773,7 @@
             attack.hidden = !blue;
             defense.hidden = !attack.hidden;
             choose();
+            tell("turn", blue);
         } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
@@ -793,6 +799,8 @@
     function watch(dt) {
         const n = Math.floor(t * RATE), jump = calm.matches ? 100 : 1;
         if (!shot) {
+            const far = Math.abs(motion.ball[0] - (attack.hidden ? 40 : 0)) > RUN;
+            speed = lerp(speed, game && far && !call ? HURRY : 1, 1 - 0.9 ** (dt * 60));
             const found = p >= SHOWN && choice(n, (number) => number > 0);
             if (!found || thrown(found.start) - n < LEAST) return;
             const [white, , number] = frame(found.start).subarray(POINTS), blue = white === 1, who = KEEPERS[blue ? 0 : 1] + number;
@@ -829,14 +837,15 @@
         feed.hidden = !((ready && shot.blue && shot.who !== PIVOT) || (fresh && shot.phase === "feed"));
         if (!feed.hidden) {
             const { x, y } = project(joint(PIVOT, "hip0")), low = project([0, 10, 0]).y + 48;
-            Object.assign(feed.style, { left: Math.min(width - 60, Math.max(60, x)) + "px", top: Math.min(height * 0.66 - 40, Math.max(low, y)) + "px" });
+            const edge = feed.offsetWidth / 2 + 8;
+            Object.assign(feed.style, { left: Math.min(width - edge, Math.max(edge, x)) + "px", top: Math.min(game ? height - 36 : height * 0.66 - 40, Math.max(low, y)) + "px" });
         }
         if (!lob.hidden) {
             const { x, y } = project([0, 10, 2]);
-            Object.assign(lob.style, { left: x + "px", top: Math.max(y - 40, 90) + "px" });
+            Object.assign(lob.style, { left: x + "px", top: Math.max(y - 40, game ? 70 : 90) + "px" });
         }
         if (corners.hidden) return;
-        const across = Math.min(width * 0.76, height * 0.5);
+        const across = Math.min(width * 0.76, height * (game ? 0.84 : 0.5));
         const [a, b] = shot.blue ? [project([0, 8.5, 2]), project([0, 11.5, 0])]
             : [{ x: (width - across) / 2, y: level - across / 3 }, { x: (width + across) / 2, y: level + across / 3 }];
         Object.assign(corners.style, { left: a.x + "px", top: a.y + "px", width: b.x - a.x + "px", height: b.y - a.y + "px" });
@@ -875,8 +884,11 @@
     defense.addEventListener("change", () => press());
 
     let p, before, asked, shown = 0;
+    function mark() {
+        scene.dataset.now = corners.hidden ? (shot ? "watch" : attack.hidden ? "defense" : "attack") : shot.blue ? "aim" : "guard";
+    }
     function tick(now) {
-        const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = calm.matches ? 1 : scrolled();
+        const dt = Math.min(0.1, (now - (before ?? now)) / 1000), to = game || calm.matches ? 1 : scrolled();
         before = now;
         p = p === undefined ? to : p + (to - p) * (1 - 0.82 ** (dt * 60));
         if (motion) {
@@ -897,6 +909,7 @@
         write(p);
         draw(p, clamp(shown / 0.4));
         place();
+        mark();
         if (!resting()) asked = requestAnimationFrame(tick);
     }
     let near = true;
@@ -908,6 +921,7 @@
             if (motion) pose(0);
             write(1);
             draw(1, 1);
+            mark();
         } else if (near) {
             asked = requestAnimationFrame(tick);
         }

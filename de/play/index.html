@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de-DE">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>3 Angriffe, 3 Abwehren | Hand Plus</title>
+<meta name="description" content="Dreimal angreifen, dreimal abwehren. Ein Handball-Minispiel, in dem du den Spielzug und das Ziel deines Wurfs wählst.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://hand-plus.com/de/play/">
+<meta property="og:title" content="3 Angriffe, 3 Abwehren">
+<meta property="og:description" content="Dreimal angreifen, dreimal abwehren. Ein Handball-Minispiel, in dem du den Spielzug und das Ziel deines Wurfs wählst.">
+<meta property="og:image" content="https://hand-plus.com/de/play/images/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hand-plus.com/de/play/">
+<link rel="alternate" hreflang="ja" href="https://hand-plus.com/play/">
+<link rel="alternate" hreflang="en" href="https://hand-plus.com/en/play/">
+<link rel="alternate" hreflang="de" href="https://hand-plus.com/de/play/">
+<link rel="alternate" hreflang="x-default" href="https://hand-plus.com/en/play/">
+<link rel="icon" type="image/png" sizes="32x32" href="../../images/icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../../images/icon-180.png">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body class="game-page">
+<header class="site">
+    <div class="inner">
+        <a class="site-logo" href="../"><img class="header-icon" src="../../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <nav aria-label="Website">
+            <a href="../#tools" aria-current="true">Tools</a>
+            <a href="../../board/" hreflang="ja">Forum</a>
+            <a href="../#apps">Apps</a>
+        </nav>
+    </div>
+</header>
+<div class="page-nav">
+    <nav aria-label="Sprache">
+        <ul>
+            <li><a href="../../play/" hreflang="ja" lang="ja">日本語</a></li>
+            <li><a href="../../en/play/" hreflang="en" lang="en">English</a></li>
+            <li aria-current="true">Deutsch</li>
+        </ul>
+    </nav>
+</div>
+<section class="top-scene" id="top-scene" data-game>
+    <div class="top-stage">
+        <canvas aria-hidden="true"></canvas>
+        <div class="top-corners" id="corners" role="group" aria-label="Ecke, auf die geworfen wird" hidden>
+            <button type="button" aria-label="Oben links"></button>
+            <button type="button" aria-label="Oben rechts"></button>
+            <button type="button" aria-label="Unten links"></button>
+            <button type="button" aria-label="Unten rechts"></button>
+        </div>
+        <button class="button top-feed" id="lob" type="button" aria-pressed="false" hidden>Heber</button>
+        <button class="button top-feed" id="feed" type="button" aria-pressed="false" hidden>An den Kreis</button>
+    </div>
+    <h1 class="top-title">3 Angriffe, 3 Abwehren</h1>
+    <div class="top-moves" id="moves" inert>
+        <fieldset id="attack">
+            <legend>Angriff Blau</legend>
+            <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">Kreuzen</button>
+            <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">Kreuzen außen</button>
+            <button class="button" type="button" data-move="すぐ打つ">Wurf</button>
+            <button class="button" type="button" data-move="スクリーン" disabled>Sperre</button>
+        </fieldset>
+        <fieldset class="top-defense" id="defense" hidden>
+            <legend>Abwehr Blau</legend>
+            <label><input type="radio" name="defense" value="6-0" checked><span class="button">6-0</span></label>
+            <label><input type="radio" name="defense" value="5-1"><span class="button">5-1</span></label>
+            <label><input type="radio" name="defense" value="4-2"><span class="button">4-2</span></label>
+            <label><input type="radio" name="defense" value="3-2-1"><span class="button">3-2-1</span></label>
+            <label><input type="radio" name="defense" value="3-3"><span class="button">3-3</span></label>
+        </fieldset>
+    </div>
+    <div class="game-bar">
+        <p class="game-score"><span class="game-you">Du</span><b id="yours">0</b>-<b id="theirs">0</b><span class="game-them">Gegner</span></p>
+        <p class="game-hint">
+            <span id="round"></span>
+            <span data-when="attack">Spielzug wählen</span>
+            <span data-when="aim">Ziel wählen</span>
+            <span data-when="defense">Abwehrformation wählen</span>
+            <span data-when="guard">Torwart: Ecke wählen</span>
+        </p>
+        <a class="game-home" href="../"><span class="wordmark">h++</span></a>
+    </div>
+    <div class="game-result" id="result" role="dialog" aria-labelledby="verdict" hidden>
+        <p class="game-final" id="final"></p>
+        <p class="game-verdict" id="verdict"></p>
+        <div class="game-next">
+            <button class="button primary" id="again" type="button">Noch einmal</button>
+            <a class="button" id="share" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post">Ergebnis auf X posten</a>
+        </div>
+        <p class="game-links"><a href="../">Mehr von Hand Plus</a><a href="../../handball-recorder/licenses/" hreflang="ja">Open-Source-Lizenzen</a></p>
+    </div>
+    <p class="game-plain">Das Spiel läuft in diesem Browser nicht. Bitte versuche es mit einem anderen.</p>
+</section>
+<footer class="site">
+    <p>
+        X (<a href="https://x.com/handballballbal">@handballballbal</a>) · Instagram (<a href="https://www.instagram.com/handball.plus.plus/">@handball.plus.plus</a>) · YouTube (<a href="https://www.youtube.com/@handball-analysis">@handball-analysis</a>)
+    </p>
+    <p><a href="../../handball-recorder/licenses/" hreflang="ja">Open-Source-Lizenzen</a></p>
+    <p>&copy; Hand Plus</p>
+</footer>
+<script src="../text.js"></script>
+<script src="../../top-scene.js" defer></script>
+<script src="../../play/game.js" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "4da6c2953fc94e4db1428548d7e8e1a6"}'></script>
+</body>
+</html>
