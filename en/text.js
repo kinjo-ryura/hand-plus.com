@@ -1,10 +1,12 @@
 window.TEXT = {
-    "ホールディング（つかむ違反）": "Holding",
     "フリースローで再開": "Restart: free throw",
+    "ホールディング（つかむ違反）": "Holding",
     "得点": "Goal",
     "スローオフ": "Throw-off",
     "スローイン": "Throw-in",
     "ゴールキーパースロー": "Goalkeeper throw",
+    "パッシブプレー": "Passive play",
+    "パッシブプレー あと {n} 本": "Passive play – passes left: {n}",
     "狙う隅": "Corner to aim for",
     "キーパーが止めに行く隅": "Corner the goalkeeper goes for",
     "返信 {n} 件": "Replies: {n}",

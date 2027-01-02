@@ -4,7 +4,7 @@
     const translated = (text) => window.TEXT?.[text] ?? text;
     const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
     const ROUNDS = 3, LINGER = 2200, PATIENCE = 1500;
-    const VERSION = 1;
+    const VERSION = 2;
     const scene = document.getElementById("top-scene");
     const [yours, theirs, round, result, final, verdict, again, share, save, picture, paste] =
         ["yours", "theirs", "round", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
@@ -35,6 +35,7 @@
         ctx.fillRect(0, 0, w, h);
         if (!still) return;
         const made = still(w, h), ball = h * 0.042, edge = ball * 1.6;
+        if (made.image) return void ctx.drawImage(made.image, 0, 0);
         const inside = (v, most) => Math.min(most - edge, Math.max(edge, v));
         const x = inside(made.goal.x, w), y = inside(made.goal.y, h), down = h * 0.06;
         const fromX = inside(made.shooter.x + (x < w / 2 ? 0.3 : -0.3) * w, w), fromY = made.shooter.y + down;
@@ -129,22 +130,25 @@
         theirs.textContent = score.theirs;
         round.textContent = fill(blue ? translated("{n} 回目の攻め") : translated("{n} 回目の守り"), { n: done + 1 });
     }
+    const pause = (detail) => scene.dispatchEvent(new CustomEvent("pause", { detail }));
     function begin() {
         score = { yours: 0, theirs: 0 };
         done = 0;
         shots = [];
         way = undefined;
         delete scene.dataset.over;
+        pause(false);
         result.hidden = true;
         show();
     }
+    const posted = () => `${text}\n${PAGE}`;
     async function finish() {
         const points = `${score.yours} - ${score.theirs}`, outcome = ["lost", "drawn", "won"][Math.sign(score.yours - score.theirs) + 1];
         const [won, said, placed] = OUTCOMES[outcome];
         final.textContent = points;
         verdict.textContent = won;
         text = fill(said, { score: points });
-        share.href = "https://x.com/intent/post?" + new URLSearchParams({ text, url: PAGE });
+        share.href = "https://x.com/intent/post?" + new URLSearchParams({ text: posted() });
         if (save) {
             URL.revokeObjectURL(picture.src);
             const n = await Promise.race([count(outcome), new Promise((late) => setTimeout(late, PATIENCE))]);
@@ -165,6 +169,7 @@
             share.textContent = way === "sheet" ? translated("結果を共有") : POST;
         }
         result.hidden = false;
+        pause(true);
         again.focus({ preventScroll: true });
     }
 
@@ -172,7 +177,7 @@
         if (!way) return;
         event.preventDefault();
         if (way === "sheet") {
-            await navigator.share({ files: [file], text: `${text} ${PAGE}` }).catch(({ name }) => {
+            await navigator.share({ files: [file], text: posted() }).catch(({ name }) => {
                 if (!["AbortError", "InvalidStateError"].includes(name)) location.href = share.href;
             });
         } else {

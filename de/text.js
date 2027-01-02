@@ -1,10 +1,12 @@
 window.TEXT = {
-    "ホールディング（つかむ違反）": "Festhalten",
     "フリースローで再開": "Weiter mit Freiwurf",
+    "ホールディング（つかむ違反）": "Festhalten",
     "得点": "Tor",
     "スローオフ": "Anwurf",
     "スローイン": "Einwurf",
     "ゴールキーパースロー": "Abwurf",
+    "パッシブプレー": "Passives Spiel",
+    "パッシブプレー あと {n} 本": "Passives Spiel – Pässe übrig: {n}",
     "狙う隅": "Ecke, auf die geworfen wird",
     "キーパーが止めに行く隅": "Ecke, in die der Torwart geht",
     "返信 {n} 件": "Antworten: {n}",

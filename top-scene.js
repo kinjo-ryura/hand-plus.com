@@ -19,18 +19,21 @@
     const PEOPLE = 14, REFEREES = 2;
     const KEEPERS = [0, 7], PIVOT = 6;
     const PLAYERS = PEOPLE * BONES.length * 3, THEM = REFEREES * BONES.length * 3, SERIES = PLAYERS + THEM;
-    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS;
+    const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS, LEFT = LATE + 1;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
     const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2, KEPT = 25, SWING = 5;
-    const FOUL = 1, GOAL = 2, THROW_IN = 4;
+    const FOUL = 1, GOAL = 2, THROW_IN = 4, PASSIVE = 6;
+    const RESUMES = [1.9, 4.2, translated("フリースローで再開")];
     const SAYS = {
-        [FOUL]: [[0, 1.9, translated("ホールディング（つかむ違反）")], [1.9, 4.2, translated("フリースローで再開")]],
+        [FOUL]: [[0, 1.9, translated("ホールディング（つかむ違反）")], RESUMES],
         [GOAL]: [[1.1, 3.5, translated("得点")]],
         3: [[0, 1.6, translated("スローオフ")]],
         [THROW_IN]: [[0.5, 2.9, translated("スローイン")]],
         5: [[0.6, 3, translated("ゴールキーパースロー")]],
+        [PASSIVE]: [[0, 1.9, translated("パッシブプレー")], RESUMES],
     };
+    const WARNS = translated("パッシブプレー あと {n} 本"), NEEDS = { "ユーゴ（左バックに預ける）": 2, "ユーゴ（左サイドに預ける）": 3 };
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
     const OURS = [
         ["near_high", "far_low", "ユーゴ（左サイドに預ける）"],
@@ -54,16 +57,17 @@
         return all;
     }
 
-    function joined(all, them, calls, late) {
+    function joined(all, them, calls, late, left) {
         const made = [];
         for (let i = HEAD, n = 0, c = 0; i < all.length; i += SENT, n += CALLED, c += CALLS) {
-            const one = new Float32Array(LATE + 1), foul = them?.[n + THEM];
+            const one = new Float32Array(LEFT + 1), foul = them?.[n + THEM];
             one.set(all.subarray(i, i + PLAYERS));
             one.set(all.subarray(i + PLAYERS, i + SENT), SERIES);
             if (them) one.set(them.subarray(n, n + THEM), PLAYERS);
             if (calls) one.set(calls.subarray(c, c + CALLS), CALL);
             else if (foul) one.set([foul, FOUL, 1], CALL);
             one[LATE] = late?.[made.length] ?? 0;
+            one[LEFT] = (left?.[made.length] ?? 0) - 1;
             made.push(one);
         }
         return made;
@@ -132,8 +136,7 @@
     const lensOf = () => Math.min(width * 1.5, height * 1.9);
     const centre = () => motion?.centre ?? [8, 10];
     const ACROSS = 30;
-    function besideView() {
-        const [x, y] = centre();
+    function besideView([x, y] = centre()) {
         const at = [20 + (x - 20) * 1.02, 10, 0];
         const [ex, ey, ez] = [20 - at[0], 29, 13];
         const flat = Math.hypot(ex, ey), far = Math.hypot(ex, ey, ez), pitch = Math.atan2(ez, flat);
@@ -589,6 +592,13 @@
         ctx.globalAlpha = 1;
     }
 
+    function field(look, alpha) {
+        court(look);
+        goals(look, false);
+        if (motion) players(look, alpha);
+        goals(look, true);
+    }
+
     function draw(p, alpha) {
         const made = lerp(p, 1, focus), step = (a, b) => ease(clamp((made - a) / (b - a)));
         const look = {
@@ -597,10 +607,7 @@
         };
         aim(view(p));
         ctx.clearRect(0, 0, width, height);
-        court(look);
-        goals(look, false);
-        if (motion) players(look, alpha);
-        goals(look, true);
+        field(look, alpha);
         const dim = ease(focus) * (1 - ease(behind));
         if (dim > 0.01) {
             const shade = ctx.createRadialGradient(middle, level, height * 0.12, middle, level, Math.hypot(width, height) * 0.62);
@@ -610,18 +617,27 @@
             ctx.fillRect(0, 0, width, height);
         }
         if (call && look.rise > 0.5 && shot?.phase !== "aim") signal();
+        if (motion && look.rise > 0.5) warn();
     }
 
-    function paint(one, at, w, h, show) {
+    const from = (eye, to, zoom) => () => gaze(eye, to, zoom * height, 0.5);
+    function paint(one, view, w, h, show) {
         const kept = [ctx, width, height, motion, struck], image = document.createElement("canvas");
         [image.width, image.height] = [w, h];
         [ctx, width, height, struck] = [image.getContext("2d"), w, h, undefined];
         motion = { ...motion, now: one.subarray(0, SERIES), ball: one.subarray(SERIES, SERIES + 3) };
-        aim(gaze(at.eye, at.to, at.focal * h, 0.5));
+        aim(view());
         show({ rise: 1, thick: 1, shade: 1, grid: 0, weave: 1, stripe: 1 });
         const { x, y } = project(motion.ball);
         [ctx, width, height, motion, struck] = kept;
         return { image, x, y };
+    }
+    function called() {
+        const one = frame(Math.floor(t * RATE)), centre = [...motion.centre], heard = { ...call, blasts: [call.at] };
+        return (w, h) => paint(one, () => besideView(centre), w, h, (look) => {
+            field(look, 1);
+            signal(heard, heard.at + 0.6, true);
+        });
     }
     let release;
     function remember() {
@@ -629,6 +645,10 @@
         if (number > 0) release = [frame(n), number];
     }
     function lately(blue) {
+        if (call?.shows === PASSIVE) {
+            release = undefined;
+            return called();
+        }
         if (!release) return;
         const n = Math.floor(t * RATE) - gone, past = frames.slice(Math.max(0, n - KEPT), n + 1);
         const mouth = blue ? 0 : 40, out = blue ? 1 : -1;
@@ -639,9 +659,9 @@
         const off = end[SERIES + 1] - 10, lean = (0.55 - Math.min(1.5, Math.max(0, Math.abs(off) - 1.3))) * (off < 0 ? 1 : -1);
         const away = Math.max(4.6, Math.abs(end[SERIES] - mouth) + 2.5);
         return (w, h) => {
-            const front = { eye: [mouth + away * out, 10 + lean, 1.25], to: [mouth, 10 + lean, 1.12], focal: 0.26 * away };
+            const front = from([mouth + away * out, 10 + lean, 1.25], [mouth, 10 + lean, 1.12], 0.26 * away);
             const [x, y, z] = joint(who, "head", start);
-            const back = { eye: [...behindOf(x, y, mouth, 3.4, 1.1 * out), 0.9], to: [x, y, z - 0.55], focal: 1.45 };
+            const back = from([...behindOf(x, y, mouth, 3.4, 1.1 * out), 0.9], [x, y, z - 0.55], 1.45);
             return {
                 goal: paint(end, front, w, h, (look) => {
                     court(look);
@@ -674,11 +694,11 @@
         if (now > call.blew) call.blasts.push(t);
         call.blew = now;
     }
-    function signal() {
-        const { who, shows, at, spot, blasts } = call, since = t - at, { main, deep } = TEAMS[2], from = project(joint(who, "head"));
+    function signal({ who, shows, at, spot, blasts } = call, now = t, big = wide) {
+        const since = now - at, { main } = TEAMS[2], from = project(joint(who, "head"));
         ctx.save();
         ctx.lineCap = ctx.lineJoin = "round";
-        for (const age of blasts.flatMap((blast) => (shows === FOUL ? [0, 0.3, 0.6] : [0]).map((late) => (t - blast) * 1.6 - late))) {
+        for (const age of blasts.flatMap((blast) => ([FOUL, PASSIVE].includes(shows) ? [0, 0.3, 0.6] : [0]).map((late) => (now - blast) * 1.6 - late))) {
             if (from.deep < 0.3 || age <= 0 || age > 1.2) continue;
             ctx.globalAlpha = clamp((1.2 - age) / 0.5);
             for (const side of [0, Math.PI]) {
@@ -692,25 +712,44 @@
             }
         }
         const said = SAYS[shows].find(([first, last]) => first <= since && since < last);
-        if (said) say(...said, since, spot, deep);
+        if (said) say(...said, since, spot, big);
         ctx.restore();
     }
-    function say(first, last, words, since, spot, deep) {
-        const size = wide ? 26 : 20;
+    function lettering(big) {
+        const size = big ? 26 : 20;
         ctx.font = `800 ${size}px ${family}`;
         ctx.textAlign = "center";
-        const half = ctx.measureText(words).width / 2 + 10, to = project(spot);
-        const home = stage.getBoundingClientRect(), y = game ? Math.max(to.y, 76) : to.y;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#ffffff";
+        ctx.fillStyle = TEAMS[2].deep;
+        ctx.lineWidth = size * 0.3;
+        return size;
+    }
+    function label(words, x, y) {
+        ctx.strokeText(words, x, y);
+        ctx.fillText(words, x, y);
+    }
+    const passes = () => frame(Math.floor(t * RATE))[LEFT], warnsAt = () => (game ? 84 : underTitle);
+    function warn() {
+        const left = passes();
+        if (left < 0 || focus === 1) return;
+        ctx.save();
+        lettering(wide);
+        ctx.globalAlpha = 1 - focus;
+        const words = WARNS.replace("{n}", left);
+        label(words, game ? 12 + ctx.measureText(words).width / 2 : width / 2, warnsAt());
+        ctx.restore();
+    }
+    function say(first, last, words, since, spot, big) {
+        const size = lettering(big), half = ctx.measureText(words).width / 2 + 10, to = project(spot);
+        const home = stage.getBoundingClientRect(), high = game ? Math.max(to.y, 76) : to.y;
+        const y = passes() >= 0 && Math.abs(high - warnsAt()) < size * 1.4 ? warnsAt() + size * 1.4 : high;
         const beside = rows.map((letters) => letters.at(-1).getBoundingClientRect())
             .filter((taken) => taken.top - home.top < y + 8 && taken.bottom - home.top > y - size)
             .map((taken) => taken.right - home.left + half);
         const over = Math.max(half, to.x), x = Math.min(width - half, lerp(over, Math.max(over, ...beside), Number(title.style.opacity)));
         ctx.globalAlpha = clamp((since - first) / 0.12) * clamp((last - since) / 0.2);
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = size * 0.3;
-        ctx.strokeText(words, x, y);
-        ctx.fillStyle = deep;
-        ctx.fillText(words, x, y);
+        label(words, x, y);
     }
 
     const rows = [...title.children].map((row) => {
@@ -783,9 +822,9 @@
         if (stale > 0) return void stale--;
         if (data.error) return soften();
         const all = new Float32Array(data.body), was = ours;
-        const [them, calls, late] = [data.referees, data.calls, data.committed].map((part) => part && new Float32Array(part));
+        const [them, calls, late, left] = [data.referees, data.calls, data.committed, data.passive].map((part) => part && new Float32Array(part));
         frames.length = all[0] - gone;
-        for (const one of joined(all, them, calls, late)) {
+        for (const one of joined(all, them, calls, late, left)) {
             for (let k = 0; k < POINTS; k += 3) {
                 one[k] = 40 - one[k];
                 one[k + 1] = 20 - one[k + 1];
@@ -811,6 +850,7 @@
         chosen = button;
         for (const one of moves) one.setAttribute("aria-pressed", one === button);
     }
+    let pressing = false;
     function follow() {
         const n = Math.floor(t * RATE), blue = frame(n)[POINTS] === 1, busy = (one) => one[POINTS + 1] === 1;
         if (attack.hidden === blue) {
@@ -821,8 +861,12 @@
         } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
-        const late = frame(soonest())[LATE];
-        for (const one of moves) one.disabled = one !== chosen && late > (one.dataset.move === "すぐ打つ" ? 1 : 0);
+        const soon = frame(soonest()), late = soon[LATE], left = soon[LEFT];
+        pressing = late > 0 || left === 0;
+        for (const one of moves) {
+            const { move } = one.dataset;
+            one.disabled = one !== chosen && (late > (move === "すぐ打つ" ? 1 : 0) || left >= 0 && left < (NEEDS[move] ?? 1));
+        }
     }
     const corners = document.getElementById("corners"), spots = [...corners.children], [feed, lob] = ["feed", "lob"].map((id) => document.getElementById(id) ?? document.createElement("button"));
     function turn(phase) {
@@ -916,7 +960,12 @@
         shot.side = [Math.cos(angle) * far, Math.sin(angle) * far];
         pick(feed, "feed", [{ do: "feed", to: "PV" }]);
     });
-    const resting = () => calm.matches && !chosen && !attack.hidden && !shot && !call && !moves.some((one) => one.disabled);
+    let paused = false;
+    scene.addEventListener("pause", ({ detail }) => {
+        paused = detail;
+        run();
+    });
+    const resting = () => paused || calm.matches && !chosen && !attack.hidden && !shot && !call && !pressing;
     for (const one of moves) {
         one.disabled = false;
         one.addEventListener("click", () => {
