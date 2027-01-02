@@ -33,7 +33,7 @@
         5: [[0.6, 3, translated("ゴールキーパースロー")]],
         [PASSIVE]: [[0, 1.9, translated("パッシブプレー")], RESUMES],
     };
-    const WARNS = translated("パッシブプレー あと {n} 本"), NEEDS = { "ユーゴ（左バックに預ける）": 2, "ユーゴ（左サイドに預ける）": 3 };
+    const WARNS = translated("パッシブプレー あと {n} 本"), SHOOT = "すぐ打つ", NEEDS = { [SHOOT]: 0, "ユーゴ（左バックに預ける）": 2, "ユーゴ（左サイドに預ける）": 3 };
     const CORNERS = ["left_high", "right_high", "left_low", "right_low"], FACING = ["right_high", "left_high", "right_low", "left_low"];
     const OURS = [
         ["near_high", "far_low", "ユーゴ（左サイドに預ける）"],
@@ -47,12 +47,11 @@
         ["far_low", "near_high", "すぐ打つ（センター）"],
         ["far_high", "far_high", "すぐ打つ（右バック）"],
     ];
-    const MUST = ["すぐ打つ", "スクリーン"];
     function asks(blue, wall, move) {
         const all = [{ do: "formation", side: "defense", name: blue ? "6-0" : wall }];
         if (move) {
-            const [aim, guard, name] = move, must = MUST.includes(name) && { must_shoot: true };
-            all.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black", ...must });
+            const [aim, guard, name, pressed] = move, shoots = pressed && (name === SHOOT ? { must_shoot: true } : { no_shot: true });
+            all.push({ do: "aim", to: aim }, { do: "guard", to: guard }, { do: "move", name, by: blue ? "white" : "black", ...shoots });
         }
         return all;
     }
@@ -799,9 +798,9 @@
     }
     function soften() {
         let [orders, ...rest] = last;
-        const firm = orders.find((order) => order.must_shoot), lobbed = orders.find((order) => order.to === "lob");
+        const told = orders.find((order) => order.must_shoot || order.no_shot), lobbed = orders.find((order) => order.to === "lob");
         const known = orders.filter((order) => order.do !== "move" && order.do !== "feed");
-        if (firm) delete firm.must_shoot;
+        if (told) delete told[told.no_shot ? "no_shot" : "must_shoot"];
         else if (lobbed) lobbed.to = anywhere();
         else if (known.length < orders.length) orders = known;
         else return fail();
@@ -867,7 +866,7 @@
         pressing = late > 0 || left === 0;
         for (const one of moves) {
             const { move } = one.dataset;
-            one.disabled = one !== chosen && (late > (move === "すぐ打つ" ? 1 : 0) || left >= 0 && left < (NEEDS[move] ?? 1));
+            one.disabled = one !== chosen && (late > (move === SHOOT ? 1 : 0) || left >= 0 && left < (NEEDS[move] ?? 1));
         }
     }
     const corners = document.getElementById("corners"), spots = [...corners.children], [feed, lob] = ["feed", "lob"].map((id) => document.getElementById(id) ?? document.createElement("button"));
@@ -980,7 +979,7 @@
         one.disabled = false;
         one.addEventListener("click", () => {
             choose(one);
-            press(["far_low", "near_high", one.dataset.move]);
+            press(["far_low", "near_high", one.dataset.move, true]);
             if (calm.matches) run();
         });
     }
