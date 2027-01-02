@@ -73,12 +73,12 @@ window.TEXT = {
     "タップで最初から": "Tippen für einen Neustart",
     "あなたの勝ち": "Du gewinnst",
     "3 回の攻防、{score} で勝ちました": "3 Angriffe, 3 Abwehren: {score} gewonnen",
-    "{n} 人目の勝者": "Als {n}. gewonnen",
+    "勝ったのはあなたが {n} 人目です": "Du hast als {n}. gewonnen",
     "相手の勝ち": "Der Gegner gewinnt",
     "3 回の攻防、{score} で負けました": "3 Angriffe, 3 Abwehren: {score} verloren",
-    "{n} 人が負けた": "Bisher verloren: {n}",
+    "負けたのはあなたが {n} 人目です": "Du hast als {n}. verloren",
     "引き分け": "Unentschieden",
     "3 回の攻防、{score} で引き分けました": "3 Angriffe, 3 Abwehren: {score} unentschieden",
-    "{n} 人目の引き分け": "Unentschieden Nr. {n}",
+    "引き分けたのはあなたが {n} 人目です": "Du hast als {n}. remis gespielt",
     "結果を共有": "Ergebnis teilen"
 };

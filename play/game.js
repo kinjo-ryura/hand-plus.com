@@ -78,7 +78,7 @@
             ctx.fillStyle = "#111111";
             ctx.textAlign = "left";
             ctx.font = `800 68px ${FONT}`;
-            ctx.fillText(head, GAP + 6, 92, edge - 2 * GAP);
+            ctx.fillText(head, GAP + 6, 92, edge - 4 * GAP);
         }
         ctx.fillStyle = "#555555";
         ctx.textAlign = "right";
@@ -92,9 +92,9 @@
     const counted = {};
     let score, done, shots, text, file, way, blue = true;
     const OUTCOMES = {
-        won: [translated("あなたの勝ち"), translated("3 回の攻防、{score} で勝ちました"), translated("{n} 人目の勝者")],
-        lost: [translated("相手の勝ち"), translated("3 回の攻防、{score} で負けました"), translated("{n} 人が負けた")],
-        drawn: [translated("引き分け"), translated("3 回の攻防、{score} で引き分けました"), translated("{n} 人目の引き分け")],
+        won: [translated("あなたの勝ち"), translated("3 回の攻防、{score} で勝ちました"), translated("勝ったのはあなたが {n} 人目です")],
+        lost: [translated("相手の勝ち"), translated("3 回の攻防、{score} で負けました"), translated("負けたのはあなたが {n} 人目です")],
+        drawn: [translated("引き分け"), translated("3 回の攻防、{score} で引き分けました"), translated("引き分けたのはあなたが {n} 人目です")],
     };
     async function ask(outcome) {
         const res = await fetch(`${scene.dataset.count}/play`, { method: "POST", body: JSON.stringify({ version: VERSION, result: outcome }) });
