@@ -72,13 +72,13 @@ window.TEXT = {
     "ここからの決定率は {rate}%": "Trefferquote von hier: {rate} %",
     "タップで最初から": "Tippen für einen Neustart",
     "あなたの勝ち": "Du gewinnst",
-    "3 回の攻防、{score} で勝ちました": "3 Angriffe, 3 Abwehren: {score} gewonnen",
+    "ハンドボールのミニゲームで、{score} で勝ちました": "Handball-Minispiel: {score} gewonnen",
     "勝ったのはあなたが {n} 人目です": "Du hast als {n}. gewonnen",
     "相手の勝ち": "Der Gegner gewinnt",
-    "3 回の攻防、{score} で負けました": "3 Angriffe, 3 Abwehren: {score} verloren",
+    "ハンドボールのミニゲームで、{score} で負けました": "Handball-Minispiel: {score} verloren",
     "負けたのはあなたが {n} 人目です": "Du hast als {n}. verloren",
     "引き分け": "Unentschieden",
-    "3 回の攻防、{score} で引き分けました": "3 Angriffe, 3 Abwehren: {score} unentschieden",
+    "ハンドボールのミニゲームで、{score} で引き分けました": "Handball-Minispiel: {score} unentschieden",
     "引き分けたのはあなたが {n} 人目です": "Du hast als {n}. remis gespielt",
     "結果を共有": "Ergebnis teilen"
 };
