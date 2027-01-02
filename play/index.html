@@ -57,12 +57,12 @@
     </div>
     <h1 class="top-title">3 回の攻防</h1>
     <div class="top-moves" id="moves" inert>
-        <fieldset id="attack">
+        <fieldset class="top-attack" id="attack">
             <legend>青の攻め</legend>
             <button class="button" type="button" data-move="ユーゴ（左バックに預ける）">ユーゴ</button>
             <button class="button" type="button" data-move="ユーゴ（左サイドに預ける）">サイドユーゴ</button>
-            <button class="button" type="button" data-move="すぐ打つ">シュート</button>
             <button class="button" type="button" data-move="スクリーン" disabled>スクリーン</button>
+            <button class="button top-shoot" type="button" data-move="すぐ打つ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h16v17M8 20.5l3.6-6M12.5 20.5l1.6-4.6"/><circle cx="14.5" cy="9.5" r="2.8"/></svg><span>シュート</span></button>
         </fieldset>
         <fieldset class="top-defense" id="defense" hidden>
             <legend>青の守り</legend>
@@ -74,16 +74,21 @@
         </fieldset>
     </div>
     <div class="game-bar">
-        <p class="game-score"><span class="game-you">あなた</span><b id="yours">0</b>-<b id="theirs">0</b><span class="game-them">相手</span></p>
-        <p class="game-hint">
-            <span id="round"></span>
-            <span data-when="attack">攻め方を選ぶ</span>
-            <span data-when="aim">狙う所を選ぶ</span>
-            <span data-when="defense">守りの並びを選ぶ</span>
-            <span data-when="guard">キーパーが止めに行く所を選ぶ</span>
-        </p>
-        <a class="game-home" href="../"><span class="wordmark">h++</span></a>
+        <a class="game-home" href="../"><img class="header-icon" src="../images/icon-32.png" alt="" width="24" height="24"><span class="wordmark">h++</span></a>
+        <table class="game-score" aria-label="点数">
+            <tr><th scope="row">あなた</th><td></td><td></td><td></td><td id="yours">0</td></tr>
+            <tr><th scope="row">相手</th><td></td><td></td><td></td><td id="theirs">0</td></tr>
+        </table>
+        <nav aria-label="言語">
+            <ul>
+                <li aria-current="true">日本語</li>
+                <li><a href="../en/play/" hreflang="en" lang="en">English</a></li>
+                <li><a href="../de/play/" hreflang="de" lang="de">Deutsch</a></li>
+            </ul>
+        </nav>
     </div>
+    <p class="game-call" data-when="attack">攻め</p>
+    <p class="game-call" data-when="defense">守り</p>
     <div class="game-result" id="result" role="dialog" aria-labelledby="verdict" hidden>
         <img class="game-picture" id="picture" alt="" width="480" height="270" hidden>
         <div class="game-after">
