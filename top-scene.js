@@ -22,7 +22,7 @@
     const RATE = 25, BALL = 2, POINTS = SERIES + BALL * 3, NOW = 3, CALL = POINTS + NOW, CALLS = 4, LATE = CALL + CALLS, LEFT = LATE + 1;
     const HEAD = 4, SENT = CALL - THEM, CALLED = THEM + 1;
     const CHUNK = 0.2, SPARE = 0.3, LEAD = 0.1;
-    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2, KEPT = 25, SWING = 5;
+    const SLOW = 0.14, PULL = 0.22, WATCH = 0.6, SOON = 5, NEXT = 3, LEAST = 6, THINK = 4.4, SHOWN = 0.42, RUN = 16, HURRY = 2, KEPT = 60, GRIP = 0.25;
     const FOUL = 1, GOAL = 2, THROW_IN = 4, PASSIVE = 6;
     const RESUMES = [1.9, 4.2, translated("フリースローで再開")];
     const SAYS = {
@@ -546,7 +546,7 @@
         ctx.fillStyle = "rgba(20, 40, 70, 0.16)";
         ctx.fill();
     }
-    function players(look, alpha, cast = [...Array(motion.bodies).keys()], ball = true) {
+    function players(look, alpha) {
         const { rise, thick, shade } = look;
         const teams = TEAMS.map((team) => {
             const bone = tint(team.light, team.main, Math.min(1, thick * 3));
@@ -559,7 +559,7 @@
             };
         });
         const [bx, by, bz] = motion.ball;
-        const all = cast.map((who) => {
+        const all = [...Array(motion.bodies).keys()].map((who) => {
             const { seen, foot } = poseOf(who, rise);
             const gap = Math.hypot(...joint(who, "head").map((v, i) => v - eye[i]));
             return {
@@ -573,9 +573,9 @@
         });
         ctx.globalAlpha = alpha * rise;
         for (const { foot } of all) shadow(...foot, 0.25);
-        if (ball) shadow(bx, by, 0.09);
+        shadow(bx, by, 0.09);
         ctx.globalAlpha = alpha;
-        if (ball) all.push({
+        all.push({
             deep: rise < 0.6 ? -1 : project([bx, by, bz]).deep,
             draw() {
                 const q = project([bx, by, bz * rise]);
@@ -593,9 +593,10 @@
         ctx.globalAlpha = 1;
     }
 
-    function field(look, alpha) {
+    function field(look, alpha, under) {
         court(look);
         goals(look, false);
+        under?.();
         if (motion) players(look, alpha);
         goals(look, true);
     }
@@ -621,7 +622,6 @@
         if (motion && look.rise > 0.5) warn();
     }
 
-    const from = (eye, to, zoom) => () => gaze(eye, to, zoom * height, 0.5);
     function paint(one, view, w, h, show) {
         const kept = [ctx, width, height, motion, struck], image = document.createElement("canvas");
         [image.width, image.height] = [w, h];
@@ -629,9 +629,8 @@
         motion = { ...motion, now: one.subarray(0, SERIES), ball: one.subarray(SERIES, SERIES + 3) };
         aim(view());
         show({ rise: 1, thick: 1, shade: 1, grid: 0, weave: 1, stripe: 1 });
-        const { x, y } = project(motion.ball);
         [ctx, width, height, motion, struck] = kept;
-        return { image, x, y };
+        return { image };
     }
     function called() {
         const one = frame(Math.floor(t * RATE)), centre = [...motion.centre], heard = { ...call, blasts: [call.at] };
@@ -640,38 +639,40 @@
             signal(heard, heard.at + 0.6, true);
         });
     }
-    let release;
-    function remember() {
-        const n = Math.floor(t * RATE), number = frame(n - SWING)[POINTS + 2];
-        if (number > 0) release = [frame(n), number];
-    }
-    function lately(blue) {
-        if (call?.shows === PASSIVE) {
-            release = undefined;
-            return called();
-        }
-        if (!release) return;
-        const n = Math.floor(t * RATE) - gone, past = frames.slice(Math.max(0, n - KEPT), n + 1);
-        const mouth = blue ? 0 : 40, out = blue ? 1 : -1;
-        const far = (one) => Math.hypot(...[mouth, 10, 1].map((v, i) => one[SERIES + i] - v));
-        const end = past.reduce((a, b) => (far(b) < far(a) ? b : a));
-        const [start, number] = release, keeper = KEEPERS[blue ? 1 : 0], who = KEEPERS[blue ? 0 : 1] + number;
-        release = undefined;
-        const off = end[SERIES + 1] - 10, lean = (0.55 - Math.min(1.5, Math.max(0, Math.abs(off) - 1.3))) * (off < 0 ? 1 : -1);
-        const away = Math.max(4.6, Math.abs(end[SERIES] - mouth) + 2.5);
-        return (w, h) => {
-            const front = from([mouth + away * out, 10 + lean, 1.25], [mouth, 10 + lean, 1.12], 0.26 * away);
-            const [x, y, z] = joint(who, "head", start);
-            const back = from([...behindOf(x, y, mouth, 3.4, 1.1 * out), 0.9], [x, y, z - 0.55], 1.45);
-            return {
-                goal: paint(end, front, w, h, (look) => {
-                    court(look);
-                    goals(look, false);
-                }),
-                keeper: paint(end, front, w, h, (look) => players(look, 1, [keeper], false)),
-                shooter: paint(start, back, w, h, (look) => players(look, 1, [who])),
-            };
+    function fitted(eye, points) {
+        const span = (axis, all) => [Math.min(...all.map((p) => p[axis])), Math.max(...all.map((p) => p[axis]))];
+        const made = gaze(eye, [0, 1, 2].map((axis) => span(axis, points).reduce((a, b) => a + b) / 2), height, 0.5);
+        aim(made);
+        const seen = points.map(project), [[left, right], [top, low]] = ["x", "y"].map((axis) => span(axis, seen));
+        const near = 0.74 * Math.min(width / (right - left), height / (low - top));
+        return {
+            ...made, tele: made.tele * near,
+            aside: near * (0.5 - (left + right) / 2 / width), lift: 0.5 + near * (0.5 - (top + low) / 2 / height),
         };
+    }
+    function flight(path, good) {
+        const seen = path.map(project), first = seen[0], last = seen.at(-1), fade = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+        fade.addColorStop(0, "rgba(245, 158, 11, 0.25)");
+        fade.addColorStop(1, good ? "rgba(245, 158, 11, 0.95)" : "rgba(110, 120, 132, 0.8)");
+        ctx.beginPath();
+        for (let i = 1; i < seen.length; i++) limb(seen[i - 1], seen[i], 0.11 * (i - 1) / seen.length, 0.11 * i / seen.length, 0);
+        ctx.fillStyle = fade;
+        ctx.fill();
+    }
+    function lately(blue, goal) {
+        if (call?.shows === PASSIVE) return called();
+        const n = Math.floor(t * RATE) - gone, past = frames.slice(Math.max(0, n - KEPT), n + 2);
+        const aimed = past.findLastIndex((one) => one[POINTS + 2] > 0 && (one[POINTS] === 1) === blue);
+        if (aimed < 0) return;
+        const mouth = blue ? 0 : 40, out = blue ? 1 : -1, who = KEEPERS[blue ? 0 : 1] + past[aimed][POINTS + 2];
+        const ball = (one, k = 0) => one.subarray(SERIES + 3 * k, SERIES + 3 * k + 3), apart = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+        const held = past.findLastIndex((one) => ["hand0", "hand1"].some((hand) => apart([...joint(who, hand, one)], ball(one)) < GRIP));
+        const flown = past.slice(Math.max(aimed, held)), far = (one) => apart([mouth, 10, 1], ball(one));
+        const end = goal ? flown.at(-1) : flown.reduce((a, b) => (far(b) < far(a) ? b : a));
+        const path = flown.slice(0, flown.indexOf(end) + 1).flatMap((one) => [[...ball(one)], [...ball(one, 1)]]).slice(0, -1);
+        const [x, y, z] = joint(who, "head", end), posts = [8.3, 11.7].flatMap((side) => [[mouth, side, 0], [mouth, side, 2.1]]);
+        const back = [...behindOf(x, y, mouth, 6.5, (y < 10 ? -2.2 : 2.2) * out), 5.2];
+        return (w, h) => paint(end, () => fitted(back, [...posts, ...path, [x, y, 0], [x, y, z]]), w, h, (look) => field(look, 1, () => flight(path, blue === goal)));
     }
 
     const HANG = 0.65;
@@ -843,7 +844,7 @@
         scene.classList.add("plain");
         shot = undefined;
         focus = 0;
-        corners.hidden = feed.hidden = lob.hidden = true;
+        corners.hidden = feed.hidden = lob.hidden = time.hidden = true;
         write(1);
     }
     function choose(button) {
@@ -858,7 +859,7 @@
             defense.hidden = !attack.hidden;
             choose();
             const [x, y, z] = motion.ball, goal = Math.abs(x - 20) > 20 && Math.abs(y - 10) < 1.5 && z < 2;
-            scene.dispatchEvent(new CustomEvent("turn", { detail: { blue, goal, still: lately(!blue) } }));
+            scene.dispatchEvent(new CustomEvent("turn", { detail: { blue, goal, still: lately(!blue, goal) } }));
         } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
@@ -870,6 +871,7 @@
         }
     }
     const corners = document.getElementById("corners"), spots = [...corners.children], [feed, lob] = ["feed", "lob"].map((id) => document.getElementById(id) ?? document.createElement("button"));
+    const time = document.getElementById("time") ?? document.createElement("div");
     function turn(phase) {
         shot.phase = phase;
         shot.since = 0;
@@ -883,7 +885,7 @@
         const start = seek(n + 1, wanted, most);
         if (start === Infinity) return;
         for (const button of [...spots, feed, lob]) button.setAttribute("aria-pressed", false);
-        return { phase: "aim", since: 0, start, picked: false };
+        return { phase: "aim", since: 0, start, picked: false, left: Infinity, full: undefined };
     }
     function watch(dt) {
         const n = Math.floor(t * RATE), jump = calm.matches ? 100 : 1;
@@ -909,8 +911,9 @@
         if (phase === "feed" || (phase === "watch" && !waiting)) behind = clamp(behind + dt * jump * 1.6);
         else if (phase === "aim") behind = clamp(behind - dt * jump * 2.5);
         if (phase === "aim" && behind === 0) shot.side = undefined;
-        const slow = Math.min(SLOW, Math.max(0, (end - NEXT) / RATE - t) / Math.max(0.01, THINK - since));
-        const pace = { aim: slow, feed: WATCH, watch: behind < 1 ? PULL : WATCH }[phase] ?? 1;
+        const room = Math.max(0, (end - NEXT) / RATE - t);
+        if (phase === "aim") shot.left = Math.min(shot.left, Math.max(0.01, THINK - since, room < Infinity ? room / SLOW : 0));
+        const pace = { aim: Math.min(SLOW, room / shot.left), feed: WATCH, watch: behind < 1 ? PULL : WATCH }[phase] ?? 1;
         speed = lerp(speed, pace, 1 - 0.8 ** (dt * 60));
         focus = clamp(focus + dt * jump * (phase === "leave" ? -0.8 : 1.7));
         if (focus > 0) return;
@@ -921,6 +924,12 @@
     function place() {
         const shown = shot && focus >= 0.9, ready = shown && shot.phase === "aim" && behind === 0, fresh = shown && shot.picked && shot.since < 0.35;
         const aimed = fresh && shot.phase === "watch";
+        time.hidden = !ready;
+        if (ready) {
+            shot.full ??= shot.left;
+            time.style.setProperty("--left", shot.left / shot.full);
+            time.classList.toggle("soon", shot.left < 1);
+        }
         corners.hidden = !(ready || (aimed && shot.picked !== lob));
         lob.hidden = !((ready && shot.blue) || (aimed && shot.picked === lob));
         feed.hidden = !((ready && shot.blue && shot.who !== PIVOT) || (fresh && shot.phase === "feed"));
@@ -993,7 +1002,6 @@
             pose(dt * speed);
             listen();
             strike();
-            if (game) remember();
             follow();
             const past = Math.floor(t * RATE) - 1 - KEPT - gone;
             if (past > 50) {

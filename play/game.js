@@ -9,98 +9,71 @@
     const [yours, theirs, result, final, verdict, again, share, save, picture, paste] =
         ["yours", "theirs", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
 
-    const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 116, FOOT = 46;
+    const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 134, FOOT = 46, ROW = 48, CELL = 64;
     const STYLE = getComputedStyle(scene), FONT = STYLE.fontFamily;
-    const [NAVY, YOU, THEM, GOLD] = ["--navy", "--you", "--them", "--gold"].map((name) => STYLE.getPropertyValue(name).trim());
-    const polar = (x, y, angle, far) => [x + far * Math.cos(angle), y + far * Math.sin(angle)];
-    const star = (x, y, r) => [...Array(26)].map((_, i) => polar(x, y, i * Math.PI / 13 - 0.2, i % 2 ? r * 0.6 : r * (1 + 0.13 * ((i * 5) % 3 - 1))));
-    function shape(ctx, points, color) {
+    const [NAVY, SLOT, YOU, THEM, GOLD, MISS] = ["--navy", "--slot", "--you", "--them", "--gold", "--miss"].map((name) => STYLE.getPropertyValue(name).trim());
+    const taken = (mine) => shots.filter((shot) => shot.blue === mine);
+    function panel(ctx, { blue, goal, still }, x, y, w, h) {
+        ctx.fillStyle = blue === goal ? "#e4effd" : "#e9ecf0";
+        ctx.fillRect(x, y, w, h);
+        if (still) ctx.drawImage(still(w, h).image, x, y);
+    }
+    function box(ctx, x, y, w, h, r, color) {
         ctx.beginPath();
-        for (const [x, y] of points) ctx.lineTo(x, y);
-        ctx.closePath();
+        ctx.roundRect(x, y, w, h, r);
         ctx.fillStyle = color;
         ctx.fill();
     }
-    function disc(ctx, x, y, r, color, edge, thick) {
+    function mark(ctx, x, y, goal) {
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.strokeStyle = edge;
-        ctx.lineWidth = thick;
+        if (goal) {
+            ctx.arc(x, y, 13, 0, Math.PI * 2);
+        } else {
+            for (const way of [1, -1]) {
+                ctx.moveTo(x - 11, y - 11 * way);
+                ctx.lineTo(x + 11, y + 11 * way);
+            }
+        }
+        ctx.strokeStyle = goal ? GOLD : MISS;
+        ctx.lineWidth = 6;
         ctx.stroke();
     }
-    function panel(ctx, { blue, goal, still }, w, h) {
-        const good = blue === goal;
-        ctx.fillStyle = good ? "#e4effd" : "#e9ecf0";
-        ctx.fillRect(0, 0, w, h);
-        if (!still) return;
-        const made = still(w, h), ball = h * 0.042, edge = ball * 1.6;
-        if (made.image) return void ctx.drawImage(made.image, 0, 0);
-        const inside = (v, most) => Math.min(most - edge, Math.max(edge, v));
-        const x = inside(made.goal.x, w), y = inside(made.goal.y, h), down = h * 0.06;
-        const fromX = inside(made.shooter.x + (x < w / 2 ? 0.3 : -0.3) * w, w), fromY = made.shooter.y + down;
-        const long = Math.hypot(x - fromX, y - fromY) || 1, across = [(fromY - y) / long * ball, (x - fromX) / long * ball];
-        for (let i = 0; i < 30; i++) {
-            const angle = i * Math.PI / 15 + 0.05 * (i % 3), half = 0.03 + 0.014 * (i % 4), near = (0.28 + 0.07 * ((i * 7) % 5)) * h;
-            shape(ctx, [polar(x, y, angle, near), polar(x, y, angle - half, 2 * w), polar(x, y, angle + half, 2 * w)], good ? "rgba(31, 111, 209, 0.16)" : "rgba(74, 85, 98, 0.13)");
-        }
-        ctx.drawImage(made.goal.image, 0, 0);
-        const flight = ctx.createLinearGradient(fromX, fromY, x, y);
-        flight.addColorStop(0, "rgba(245, 158, 11, 0)");
-        flight.addColorStop(1, good ? "rgba(245, 158, 11, 0.75)" : "rgba(110, 120, 132, 0.55)");
-        shape(ctx, [[fromX, fromY], [x + across[0], y + across[1]], [x - across[0], y - across[1]]], flight);
-        if (good) {
-            shape(ctx, star(x, y, h * 0.195), "#ffffff");
-            shape(ctx, star(x, y, h * 0.17), GOLD);
-        }
-        ctx.drawImage(made.keeper.image, 0, 0);
-        disc(ctx, x, y, ball, "#f2c200", "#7a5c00", h * 0.011);
-        ctx.shadowColor = "rgba(20, 40, 80, 0.3)";
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 6;
-        ctx.drawImage(made.shooter.image, fromX - made.shooter.x, down);
-    }
-    function board(ctx, x, y) {
-        ctx.save();
-        ctx.translate(x, y);
-        for (const [color, grow] of [["#ffffff", 12], [NAVY, 0]]) {
-            ctx.beginPath();
-            ctx.roundRect(-190 - grow, -62 - grow, 380 + 2 * grow, 124 + 2 * grow, 20 + grow);
-            ctx.fillStyle = color;
-            ctx.fill();
-        }
-        disc(ctx, -140, 0, 20, YOU, "#ffffff", 4);
-        disc(ctx, 140, 0, 20, THEM, "#ffffff", 4);
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.font = `800 96px ${FONT}`;
-        ctx.fillText(score.yours, -66, 34);
-        ctx.fillText(score.theirs, 66, 34);
-        ctx.fillRect(-14, -5, 28, 10);
-        ctx.restore();
+    function board(ctx, head) {
+        const name = (total) => total.parentElement.cells[0].textContent;
+        ctx.font = `700 32px ${FONT}`;
+        const names = 64 + Math.max(...[yours, theirs].map((total) => ctx.measureText(name(total)).width)), wide = names + (ROUNDS + 1) * CELL + 16;
+        const left = head ? WIDE - GAP - wide : (WIDE - wide) / 2, top = (HEAD - 2 * ROW) / 2;
+        box(ctx, left, top - 6, wide, 2 * ROW + 12, 16, NAVY);
+        [[yours, YOU, true], [theirs, THEM, false]].forEach(([total, color, mine], n) => {
+            const y = top + (n + 0.5) * ROW, middle = (i) => left + names + (i + 0.5) * CELL;
+            box(ctx, left + 20, y - 10, 20, 20, 10, color);
+            taken(mine).forEach((shot, i) => {
+                box(ctx, middle(i) - 30, y - 22, 60, 44, 8, SLOT);
+                mark(ctx, middle(i), y, shot.goal);
+            });
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "left";
+            ctx.font = `700 32px ${FONT}`;
+            ctx.fillText(name(total), left + 52, y + 12);
+            ctx.textAlign = "center";
+            ctx.font = `700 56px ${FONT}`;
+            ctx.fillText(total.textContent, middle(ROUNDS), y + 20);
+        });
+        return left;
     }
     async function compose(head) {
-        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"), top = head ? HEAD : GAP;
-        const w = Math.round((WIDE - GAP * (ROUNDS + 1)) / ROUNDS), h = (TALL - top - GAP - FOOT) / 2;
+        const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+        const w = Math.round((WIDE - GAP * (ROUNDS + 1)) / ROUNDS), h = (TALL - HEAD - GAP - FOOT) / 2;
         [canvas.width, canvas.height] = [WIDE, TALL];
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, WIDE, TALL);
-        shots.forEach((shot, i) => {
-            ctx.save();
-            ctx.translate(GAP + (i >> 1) * (w + GAP), top + (shot.blue ? 0 : h + GAP));
-            ctx.beginPath();
-            ctx.rect(0, 0, w, h);
-            ctx.clip();
-            panel(ctx, shot, w, h);
-            ctx.restore();
-        });
-        board(ctx, WIDE / 2, top + h + GAP / 2);
+        shots.forEach((shot, i) => panel(ctx, shot, GAP + (i >> 1) * (w + GAP), HEAD + (shot.blue ? 0 : h + GAP), w, h));
+        const edge = board(ctx, head);
         if (head) {
             ctx.fillStyle = "#111111";
-            ctx.textAlign = "center";
+            ctx.textAlign = "left";
             ctx.font = `800 68px ${FONT}`;
-            ctx.fillText(head, WIDE / 2, 82);
+            ctx.fillText(head, GAP + 6, 92, edge - 2 * GAP);
         }
         ctx.fillStyle = "#555555";
         ctx.textAlign = "right";
@@ -131,11 +104,11 @@
         theirs.textContent = score.theirs;
         scene.dataset.side = blue ? "attack" : "defense";
         for (const total of [yours, theirs]) {
-            const mine = total === yours, taken = shots.filter((shot) => shot.blue === mine);
+            const mine = total === yours, all = taken(mine);
             [...total.parentElement.cells].slice(1, -1).forEach((cell, n) => {
-                const shot = taken[n];
+                const shot = all[n];
                 [cell.className, cell.textContent] = !shot ? ["", ""] : shot.goal ? ["hit", "○"] : ["miss", "×"];
-                cell.toggleAttribute("aria-current", blue === mine && n === taken.length);
+                cell.toggleAttribute("aria-current", blue === mine && n === all.length);
             });
         }
     }
