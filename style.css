@@ -2436,9 +2436,11 @@ section.chat-assistant {
 
 .game-page {
     --navy: #101e30;
+    --slot: #22344c;
     --you: #5fa4f5;
     --them: #8a96a5;
     --gold: #ffb31a;
+    --miss: #a9b6c6;
 }
 
 .game-score {
@@ -2483,7 +2485,7 @@ section.chat-assistant {
     position: relative;
     width: 24px;
     border-radius: 4px;
-    background: #22344c;
+    background: var(--slot);
 }
 
 .game-score td:last-child {
@@ -2511,8 +2513,8 @@ section.chat-assistant {
 
 .game-score .miss::before {
     background:
-        linear-gradient(45deg, transparent 41%, #a9b6c6 41% 59%, transparent 59%),
-        linear-gradient(-45deg, transparent 41%, #a9b6c6 41% 59%, transparent 59%);
+        linear-gradient(45deg, transparent 41%, var(--miss) 41% 59%, transparent 59%),
+        linear-gradient(-45deg, transparent 41%, var(--miss) 41% 59%, transparent 59%);
 }
 
 .game-score [aria-current] {
@@ -2564,6 +2566,28 @@ section.chat-assistant {
 .game-bar li a {
     display: block;
     padding: 0 8px;
+}
+
+.game-time {
+    --left: 1;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.75);
+    pointer-events: none;
+}
+
+.game-time::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--link);
+    transform: scaleX(var(--left));
+    transform-origin: 0 0;
+}
+
+.game-time.soon::before {
+    background: #e8590c;
 }
 
 .game-call {
