@@ -86,14 +86,17 @@
     </div>
     <div class="game-result" id="result" role="dialog" aria-labelledby="verdict" hidden>
         <img class="game-picture" id="picture" alt="" width="480" height="270" hidden>
-        <p class="game-final" id="final"></p>
-        <p class="game-verdict" id="verdict"></p>
-        <div class="game-next">
-            <button class="button primary" id="again" type="button">もう一度</button>
-            <a class="button" id="share" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post">結果を X に貼る</a>
+        <div class="game-after">
+            <p class="game-final" id="final"></p>
+            <p class="game-verdict" id="verdict"></p>
+            <div class="game-next">
+                <button class="button primary" id="again" type="button">もう一度</button>
+                <a class="button" id="share" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/post">X に貼る</a>
+                <a class="button" id="save" download="hand-plus.png" hidden>画像を保存</a>
+            </div>
+            <p class="game-paste" id="paste" hidden>「X に貼る」を押すと、画像がコピーされます。X の投稿画面で貼り付けてください<span>（⌘V / Ctrl+V）</span>。</p>
+            <p class="game-links"><a href="../">ハンドプラスのほかのページ</a><a href="../handball-recorder/licenses/">OSS ライセンス</a></p>
         </div>
-        <p class="game-paste" id="paste" hidden>画像もコピーされます。X の投稿画面に貼り付けてください。</p>
-        <p class="game-links"><a href="../">ハンドプラスのほかのページ</a><a href="../handball-recorder/licenses/">OSS ライセンス</a></p>
     </div>
     <p class="game-plain">このブラウザでは動かせませんでした。ほかのブラウザで開いてみてください。</p>
 </section>

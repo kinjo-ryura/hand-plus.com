@@ -79,5 +79,6 @@ window.TEXT = {
     "3 回の攻防、{score} で引き分けました": "3 attacks, 3 defences: I drew {score}",
     "{n} 人目の引き分け": "Draw no. {n}",
     "{n} 回目の攻め": "Attack {n}",
-    "{n} 回目の守り": "Defence {n}"
+    "{n} 回目の守り": "Defence {n}",
+    "結果を共有": "Share the result"
 };
