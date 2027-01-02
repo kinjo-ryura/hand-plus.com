@@ -73,12 +73,12 @@ window.TEXT = {
     "タップで最初から": "Tap to start again",
     "あなたの勝ち": "You win",
     "3 回の攻防、{score} で勝ちました": "3 attacks, 3 defences: I won {score}",
-    "{n} 人目の勝者": "Winner no. {n}",
+    "勝ったのはあなたが {n} 人目です": "You’re #{n} to win",
     "相手の勝ち": "Your opponent wins",
     "3 回の攻防、{score} で負けました": "3 attacks, 3 defences: I lost {score}",
-    "{n} 人が負けた": "{n} lost so far",
+    "負けたのはあなたが {n} 人目です": "You’re #{n} to lose",
     "引き分け": "Draw",
     "3 回の攻防、{score} で引き分けました": "3 attacks, 3 defences: I drew {score}",
-    "{n} 人目の引き分け": "Draw no. {n}",
+    "引き分けたのはあなたが {n} 人目です": "You’re #{n} to draw",
     "結果を共有": "Share the result"
 };
