@@ -72,13 +72,13 @@ window.TEXT = {
     "ここからの決定率は {rate}%": "Scoring rate from here: {rate}%",
     "タップで最初から": "Tap to start again",
     "あなたの勝ち": "You win",
-    "3 回の攻防、{score} で勝ちました": "3 attacks, 3 defences: I won {score}",
+    "ハンドボールのミニゲームで、{score} で勝ちました": "Handball mini game: I won {score}",
     "勝ったのはあなたが {n} 人目です": "You’re #{n} to win",
     "相手の勝ち": "Your opponent wins",
-    "3 回の攻防、{score} で負けました": "3 attacks, 3 defences: I lost {score}",
+    "ハンドボールのミニゲームで、{score} で負けました": "Handball mini game: I lost {score}",
     "負けたのはあなたが {n} 人目です": "You’re #{n} to lose",
     "引き分け": "Draw",
-    "3 回の攻防、{score} で引き分けました": "3 attacks, 3 defences: I drew {score}",
+    "ハンドボールのミニゲームで、{score} で引き分けました": "Handball mini game: I drew {score}",
     "引き分けたのはあなたが {n} 人目です": "You’re #{n} to draw",
     "結果を共有": "Share the result"
 };

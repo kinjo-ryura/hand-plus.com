@@ -2706,12 +2706,6 @@ section.chat-assistant {
     min-width: 160px;
 }
 
-@media (pointer: coarse) {
-    .game-paste span {
-        display: none;
-    }
-}
-
 .game-links {
     display: flex;
     gap: 0 4px;
