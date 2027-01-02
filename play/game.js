@@ -4,7 +4,7 @@
     const translated = (text) => window.TEXT?.[text] ?? text;
     const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
     const ROUNDS = 3, LINGER = 2200, PATIENCE = 1500;
-    const VERSION = 2;
+    const VERSION = 3;
     const scene = document.getElementById("top-scene");
     const [yours, theirs, result, final, verdict, again, share, save, picture, paste] =
         ["yours", "theirs", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
