@@ -10,8 +10,12 @@
         ["yours", "theirs", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
 
     const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 134, FOOT = 46, ROW = 48, CELL = 64;
-    const STYLE = getComputedStyle(scene), FONT = STYLE.fontFamily;
-    const [NAVY, SLOT, YOU, THEM, GOLD, MISS] = ["--navy", "--slot", "--you", "--them", "--gold", "--miss"].map((name) => STYLE.getPropertyValue(name).trim());
+    let FONT, NAVY, SLOT, YOU, THEM, GOLD, MISS;
+    function dress() {
+        const style = getComputedStyle(scene);
+        FONT = style.fontFamily;
+        [NAVY, SLOT, YOU, THEM, GOLD, MISS] = ["--navy", "--slot", "--you", "--them", "--gold", "--miss"].map((name) => style.getPropertyValue(name).trim());
+    }
     const taken = (mine) => shots.filter((shot) => shot.blue === mine);
     function panel(ctx, { blue, goal, still }, x, y, w, h) {
         ctx.fillStyle = blue === goal ? "#e4effd" : "#e9ecf0";
@@ -62,6 +66,7 @@
         return left;
     }
     async function compose(head) {
+        dress();
         const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
         const w = Math.round((WIDE - GAP * (ROUNDS + 1)) / ROUNDS), h = (TALL - HEAD - GAP - FOOT) / 2;
         [canvas.width, canvas.height] = [WIDE, TALL];
