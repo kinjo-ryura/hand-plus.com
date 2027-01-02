@@ -9,10 +9,10 @@
     const stage = scene.querySelector(".top-stage");
     const canvas = scene.querySelector("canvas");
     const title = scene.querySelector(".top-title");
+    const bar = scene.querySelector(".game-bar");
     let ctx = canvas.getContext("2d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const game = "game" in scene.dataset;
-    const tell = (name, blue, still) => scene.dispatchEvent(new CustomEvent(name, { detail: { blue, still } }));
 
     const BONES = ["hip0", "hip1", "shoulder0", "shoulder1", "head", "elbow0", "elbow1", "hand0", "hand1", "knee0", "knee1",
         "heel0", "heel1", "toe0", "toe1"];
@@ -92,12 +92,13 @@
         return made;
     }
 
-    let width = 0, height = 0, wide = false, underTitle = 0, family = "";
+    let width = 0, height = 0, wide = false, underTitle = 0, underBar = 0, family = "";
     function measure() {
         width = stage.clientWidth;
         height = stage.clientHeight;
         wide = width > 720;
         underTitle = title.offsetHeight + 64;
+        if (bar) underBar = 2 * (bar.offsetTop + bar.offsetHeight);
         family = getComputedStyle(title).fontFamily;
         const ratio = Math.min(2, devicePixelRatio);
         canvas.width = Math.round(width * ratio);
@@ -142,7 +143,7 @@
         const flat = Math.hypot(ex, ey), far = Math.hypot(ex, ey, ez), pitch = Math.atan2(ez, flat);
         const drop = (d) => lensOf() * d * Math.sin(pitch) / (far + d * Math.cos(pitch));
         const edge = 10 * flat / ey, span = drop(edge) - drop(-edge);
-        const [head, low, most, aside] = game ? [92, height - 76, width * far / (lensOf() * ACROSS), 0]
+        const [head, low, most, aside] = game ? [underBar + (height > width ? 30 : 0), height - 76, width * far / (lensOf() * ACROSS), 0]
             : [wide ? height * 0.2 : underTitle, height * 0.645, 1.45, wide ? 0.13 : 0];
         const tele = Math.min(most, (low - head) / span);
         return {
@@ -687,7 +688,6 @@
         if (call && t - call.at >= SAYS[call.shows].at(-1)[1] && shows !== call.shows) call = undefined;
         if (SAYS[shows] && shows !== call?.shows) {
             call = { who: PEOPLE + by - 1, shows, at: t - since, spot: [motion.ball[0], motion.ball[1], 2.2], blasts: [], blew: 0 };
-            if (shows === GOAL) tell("goal", call.spot[0] < 20);
         }
         if (!call) return;
         const now = shows === call.shows ? blows : 0;
@@ -857,7 +857,8 @@
             attack.hidden = !blue;
             defense.hidden = !attack.hidden;
             choose();
-            tell("turn", blue, lately(!blue));
+            const [x, y, z] = motion.ball, goal = Math.abs(x - 20) > 20 && Math.abs(y - 10) < 1.5 && z < 2;
+            scene.dispatchEvent(new CustomEvent("turn", { detail: { blue, goal, still: lately(!blue) } }));
         } else if (chosen && !waiting && !playing && !frames.slice(n - gone).some(busy)) {
             choose();
         }
@@ -930,7 +931,7 @@
         }
         if (!lob.hidden) {
             const { x, y } = project([0, 10, 2]);
-            Object.assign(lob.style, { left: x + "px", top: Math.max(y - 40, game ? 70 : 90) + "px" });
+            Object.assign(lob.style, { left: x + "px", top: Math.max(y - 40, game ? 32 : 90) + "px" });
         }
         if (corners.hidden) return;
         const across = Math.min(width * 0.76, height * (game ? 0.84 : 0.5));

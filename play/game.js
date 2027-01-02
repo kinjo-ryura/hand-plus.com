@@ -6,11 +6,12 @@
     const ROUNDS = 3, LINGER = 2200, PATIENCE = 1500;
     const VERSION = 2;
     const scene = document.getElementById("top-scene");
-    const [yours, theirs, round, result, final, verdict, again, share, save, picture, paste] =
-        ["yours", "theirs", "round", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
+    const [yours, theirs, result, final, verdict, again, share, save, picture, paste] =
+        ["yours", "theirs", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
 
     const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 116, FOOT = 46;
-    const NAVY = "#101e30", FONT = getComputedStyle(scene).fontFamily;
+    const STYLE = getComputedStyle(scene), FONT = STYLE.fontFamily;
+    const [NAVY, YOU, THEM, GOLD] = ["--navy", "--you", "--them", "--gold"].map((name) => STYLE.getPropertyValue(name).trim());
     const polar = (x, y, angle, far) => [x + far * Math.cos(angle), y + far * Math.sin(angle)];
     const star = (x, y, r) => [...Array(26)].map((_, i) => polar(x, y, i * Math.PI / 13 - 0.2, i % 2 ? r * 0.6 : r * (1 + 0.13 * ((i * 5) % 3 - 1))));
     function shape(ctx, points, color) {
@@ -51,7 +52,7 @@
         shape(ctx, [[fromX, fromY], [x + across[0], y + across[1]], [x - across[0], y - across[1]]], flight);
         if (good) {
             shape(ctx, star(x, y, h * 0.195), "#ffffff");
-            shape(ctx, star(x, y, h * 0.17), "#ffb31a");
+            shape(ctx, star(x, y, h * 0.17), GOLD);
         }
         ctx.drawImage(made.keeper.image, 0, 0);
         disc(ctx, x, y, ball, "#f2c200", "#7a5c00", h * 0.011);
@@ -69,8 +70,8 @@
             ctx.fillStyle = color;
             ctx.fill();
         }
-        disc(ctx, -140, 0, 20, "#5fa4f5", "#ffffff", 4);
-        disc(ctx, 140, 0, 20, "#8a96a5", "#ffffff", 4);
+        disc(ctx, -140, 0, 20, YOU, "#ffffff", 4);
+        disc(ctx, 140, 0, 20, THEM, "#ffffff", 4);
         ctx.fillStyle = "#ffffff";
         ctx.textAlign = "center";
         ctx.font = `800 96px ${FONT}`;
@@ -128,7 +129,15 @@
     function show() {
         yours.textContent = score.yours;
         theirs.textContent = score.theirs;
-        round.textContent = fill(blue ? translated("{n} 回目の攻め") : translated("{n} 回目の守り"), { n: done + 1 });
+        scene.dataset.side = blue ? "attack" : "defense";
+        for (const total of [yours, theirs]) {
+            const mine = total === yours, taken = shots.filter((shot) => shot.blue === mine);
+            [...total.parentElement.cells].slice(1, -1).forEach((cell, n) => {
+                const shot = taken[n];
+                [cell.className, cell.textContent] = !shot ? ["", ""] : shot.goal ? ["hit", "○"] : ["miss", "×"];
+                cell.toggleAttribute("aria-current", blue === mine && n === taken.length);
+            });
+        }
     }
     const pause = (detail) => scene.dispatchEvent(new CustomEvent("pause", { detail }));
     function begin() {
@@ -189,15 +198,10 @@
             else location.href = share.href;
         }
     });
-    scene.addEventListener("goal", ({ detail }) => {
-        score[detail.blue ? "yours" : "theirs"]++;
-        const shot = shots.at(-1);
-        if (shot?.blue === detail.blue) shot.goal = true;
-        show();
-    });
     scene.addEventListener("turn", ({ detail }) => {
         blue = detail.blue;
-        shots.push({ blue: !blue, goal: false, still: detail.still });
+        if (detail.goal) score[blue ? "theirs" : "yours"]++;
+        shots.push({ blue: !blue, goal: detail.goal, still: detail.still });
         if (blue && ++done === ROUNDS) {
             scene.dataset.over = "";
             document.head.append(Object.assign(document.createElement("link"), { rel: "preconnect", href: scene.dataset.count, crossOrigin: "anonymous" }));

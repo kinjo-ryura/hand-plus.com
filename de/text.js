@@ -80,7 +80,5 @@ window.TEXT = {
     "引き分け": "Unentschieden",
     "3 回の攻防、{score} で引き分けました": "3 Angriffe, 3 Abwehren: {score} unentschieden",
     "{n} 人目の引き分け": "Unentschieden Nr. {n}",
-    "{n} 回目の攻め": "Angriff {n}",
-    "{n} 回目の守り": "Abwehr {n}",
     "結果を共有": "Ergebnis teilen"
 };
