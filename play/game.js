@@ -6,8 +6,8 @@
     const ROUNDS = 3, LINGER = 2200, PATIENCE = 1500;
     const VERSION = 1;
     const scene = document.getElementById("top-scene");
-    const [yours, theirs, round, result, final, verdict, again, share, picture, paste] =
-        ["yours", "theirs", "round", "result", "final", "verdict", "again", "share", "picture", "paste"].map((id) => document.getElementById(id));
+    const [yours, theirs, round, result, final, verdict, again, share, save, picture, paste] =
+        ["yours", "theirs", "round", "result", "final", "verdict", "again", "share", "save", "picture", "paste"].map((id) => document.getElementById(id));
 
     const WIDE = 1600, TALL = 900, GAP = 14, HEAD = 116, FOOT = 46;
     const NAVY = "#101e30", FONT = getComputedStyle(scene).fontFamily;
@@ -30,13 +30,15 @@
         ctx.stroke();
     }
     function panel(ctx, { blue, goal, still }, w, h) {
-        const good = blue === goal, made = still(w, h), ball = h * 0.042, edge = ball * 1.6;
+        const good = blue === goal;
+        ctx.fillStyle = good ? "#e4effd" : "#e9ecf0";
+        ctx.fillRect(0, 0, w, h);
+        if (!still) return;
+        const made = still(w, h), ball = h * 0.042, edge = ball * 1.6;
         const inside = (v, most) => Math.min(most - edge, Math.max(edge, v));
         const x = inside(made.goal.x, w), y = inside(made.goal.y, h), down = h * 0.06;
         const fromX = inside(made.shooter.x + (x < w / 2 ? 0.3 : -0.3) * w, w), fromY = made.shooter.y + down;
         const long = Math.hypot(x - fromX, y - fromY) || 1, across = [(fromY - y) / long * ball, (x - fromX) / long * ball];
-        ctx.fillStyle = good ? "#e4effd" : "#e9ecf0";
-        ctx.fillRect(0, 0, w, h);
         for (let i = 0; i < 30; i++) {
             const angle = i * Math.PI / 15 + 0.05 * (i % 3), half = 0.03 + 0.014 * (i % 4), near = (0.28 + 0.07 * ((i * 7) % 5)) * h;
             shape(ctx, [polar(x, y, angle, near), polar(x, y, angle - half, 2 * w), polar(x, y, angle + half, 2 * w)], good ? "rgba(31, 111, 209, 0.16)" : "rgba(74, 85, 98, 0.13)");
@@ -106,6 +108,7 @@
     }
 
     const PAGE = document.querySelector('link[rel="canonical"]').href;
+    const POST = share.textContent;
     const counted = {};
     let score, done, shots, text, file, way, blue = true;
     const OUTCOMES = {
@@ -142,21 +145,24 @@
         verdict.textContent = won;
         text = fill(said, { score: points });
         share.href = "https://x.com/intent/post?" + new URLSearchParams({ text, url: PAGE });
-        if (picture) {
+        if (save) {
             URL.revokeObjectURL(picture.src);
             const n = await Promise.race([count(outcome), new Promise((late) => setTimeout(late, PATIENCE))]);
             const head = n && fill(placed, { n: n.toLocaleString(document.documentElement.lang) });
-            const blob = shots.length === ROUNDS * 2 && shots.every((shot) => shot.still) && await compose(head).catch(() => {});
+            const blob = shots.length === ROUNDS * 2 && shots.some((shot) => shot.still) && await compose(head).catch(() => {});
             picture.hidden = !blob;
             final.hidden = !!blob;
+            verdict.hidden = !!(blob && head);
             if (blob) {
-                file = new File([blob], "hand-plus.png", { type: blob.type });
-                picture.src = URL.createObjectURL(blob);
+                file = new File([blob], save.download, { type: blob.type });
+                save.href = picture.src = URL.createObjectURL(blob);
                 picture.alt = [text, head].filter(Boolean).join(" ");
                 way = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] }) ? "sheet"
                     : navigator.clipboard?.write ? "copy" : undefined;
             }
             paste.hidden = way !== "copy";
+            save.hidden = !blob || way === "sheet";
+            share.textContent = way === "sheet" ? translated("結果を共有") : POST;
         }
         result.hidden = false;
         again.focus({ preventScroll: true });
